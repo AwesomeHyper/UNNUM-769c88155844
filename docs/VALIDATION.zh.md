@@ -368,3 +368,44 @@ efa0fd75b0956bdee6b02ae26160dec7286203e67d3eb27aa0bab3c173d621c2  evidence/ksu_g
 32048f901a094e12920db8b2b378a976c1c289c9e62bb8bebc6d03cac67d1d96  evidence/slide_98937_boot_c685c386_derive.txt
 89a6aee5fb31b23d2e07dde15d79ca26ea30acb80a6347e15bc60f04aab8b249  evidence/slide_probe_boot_c685.log
 ```
+
+## 13. L3 快速链路：批量读 + 门控快速路径 + 多页 ring + 工具内重试（2026-12-30，boot `c685c386`，kernelsu 已 Live）
+
+- 读成本分解（rtime）：单次 99163 读 ~30ms 几乎全在 `!hist` 删除（25–30ms；hist 添加 1.5ms、reset 0.9ms、
+  触发/raw <0.1ms）；多行 `!` 批量删除无效（仍逐 hist ~30ms）。
+- 批量读（`tools/kread_batch.inc`）：单个 hist 带 16 个变量 + 合成事件 `cc_b char[] s0..s15`，一次触发读
+  16 个地址；raw 布局 `[8B common][16×8B (u32 data_loc, u32 pad)][strings]`，`data_loc=(len<<16)|off`
+  （off 相对事件数据起点，len 含 NUL）。16 槽 ~65–200ms（随 RCU 波动），单槽 ~4–12ms（vs 30ms）；
+  `kb_read_u64s` 每请求带 addr/addr+1 两槽；PTE 签名用 2 槽/8 字节（4B 前缀 + 顶字节 0x16）。
+- 门控快速路径（`tools/ksu_gate.inc` + `tools/ksu_syms_link.inc`）：内嵌 240 个 undef 符号 link 地址表
+  （build kallsyms 生成），跳过 `/proc/kallsyms` 23MB 读+写与 478k 行解析（`KSU_GATE_FULL=1` 回退完整
+  路径）；门控 ~1000ms → ~70ms，`ko_patch PATCHED=240 MISSING=0` 不变。
+- 多页 ring + 工具内重试（`tools/fullpage769c.c`，L3/A5）：grow 到 12 页（`grow_kb=44`，
+  `nr_pages=(kb*1024+4079)/4080`）；走 ring 页链（`cpu_buf+0x38` → buffer_page list，`+0x38` 为 data
+  page 指针）并逐页检查邻页 pte_zero 签名；`spray_b=1024`。实测 ring 数据页按 buddy 连续段分配
+  （如 0xd67af→0xd67ae→0xd67ad 降序），段顶 PFN+1 为候选邻页。
+  - attempt0 命中率：12 页 ~65–80%（5/6~5/8；sb=1024 5/6）；N=8 1/6、N=16/20 2/6（12 页最优）。
+  - 重试：miss 时 grow 回 orig(16387)→shrink 到 2 页→8 CPU 全量 spray→grow 44→spray_b 1024→重走链
+    验证（复刻 attempt0 条件），最多 6 次尝试。fast5 19/20 单次运行成功（12/12 + 7/8；attempt0 7/12
+    与 6/8，其余在 1–5 次重试内命中；最坏 6.0s）；attempt0 命中时 1.8–2.0s。
+- 计时（`evidence/ksu_gate_L3_fast5b_1.log`，attempt0 命中，end 1633ms）：spray 92ms、kv 批 224ms、
+  cpubuf 291ms、bp 链走查 832ms、pg 批 1068ms、sig 1276ms、phase3 1278ms、round32 170ms、scan 22ms、
+  gate 74ms、repair 140ms、cleanup 150ms。
+- 对比旧链路：命中运行 6.8s → 1.8–2.0s（约 3.5×）；单次成功率 ~50%（且漂移）→ 19/20（6 次重试上限）；
+  门控 1.0s → 0.07s；miss 路径 3–4.4s → ~1.2s。
+- 确定性命中调查（未达成 100%）：`CONFIG_SHUFFLE_PAGE_ALLOCATOR=y` 使 order-0 空闲列表随机化；
+  pcpdrain 实测连续/批量（16、512、6000 region）分配 PTE 页 0/15 物理相邻；
+  `CONFIG_MMU_GATHER_RCU_TABLE_FREE=y` 使 munmap 释放 PTE 页 RCU 延迟；F/K 相邻对 + RCU 等待方案
+  3/6。结论：无法确定性控制 ring 页邻页；多页 ring + 重试把单次成功率提升到 ~95–100%（概率性而非
+  严格确定）。
+- 未验证项：干净 boot（kernelsu 未加载）下通道 A ksud late-load 走快速门控需重启后复测（当前 kernelsu
+  已 Live）；快速门控跳过 kptr_restrict/kallsyms，ksud 自行读 kallsyms（§11 干净 boot 运行已在
+  kptr_restrict=2 下验证 ksud 成功）。
+
+新增证据哈希：
+
+```
+2e4bb715600007e08d13dd86a2e47a5d26f1d12dd96e80c58b70535112c2963b  evidence/ksu_gate_L3_fast5b_1.log
+628a3df84ed9960be8d549f2687dd020abe4d223b8fd5ed81ec04bf258f11c80  evidence/ksu_gate_L3_fast5b_2.log
+8d0405ac2a4caee50f7e608c84bd447cb78ab8327e448281b640adf246ed38b4  evidence/ksu_gate_L3_fast5b_3.log
+```

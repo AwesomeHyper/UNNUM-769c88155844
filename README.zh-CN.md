@@ -218,6 +218,13 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   4.6s（瓶颈）、门控 ~1.0s；命中率仍为概率性（PTE 页物理不连续，0/15 相邻；未达确定性 100%），
   全链 100× 受限于 ksud late-load（~1s）与 kallsyms 23MB 读取（`docs/VALIDATION.zh.md` §12）。
 
+- L3 快速链路（boot `c685c386`）：`tools/fullpage769c.c` 集成 `kread_batch.inc`（cc_b 16 字段批量读，
+  99163 单槽 30ms→4–12ms）、`ksu_syms_link.inc`（门控快速路径跳过 23MB kallsyms，1.0s→70ms）、
+  12 页 ring + spray_b=1024 + 工具内重试（miss 时 grow 回 orig→shrink→8CPU 全量 spray→grow→验证，
+  最多 6 次）；attempt0 命中 1.8–2.0s，19/20 单次运行成功（`evidence/ksu_gate_L3_fast5b_1/2/3.log`，
+  `docs/VALIDATION.zh.md` §13）。确定性命中受 SHUFFLE_PAGE_ALLOCATOR/RCU_TABLE_FREE 限制未达成 100%
+  （PTE 页 0/15 物理相邻）。
+
 ## 文件
 
 - `tools/lpe769c.c`：全链（Stage 4/5）—— uhid 泄露、页表喷射、round1、key 改写、cred 读/写、

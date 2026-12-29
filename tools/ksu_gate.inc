@@ -49,6 +49,7 @@
 #define KG_LINK_BPF_CAPSET  0xffffffc0806993b0ULL
 /* selinux_state 内核镜像数据 link = 0xffffffc080000000 + (pa_base+0x299a000 对应镜像偏移 0x299a630) */
 #define KG_LINK_SELINUX_ST  0xffffffc08299a630ULL
+#include "ksu_syms_link.inc"
 
 static inline void kg_dsb_ish(void) { __asm__ __volatile__("dsb ish" ::: "memory"); }
 static inline void kg_isb(void) { __asm__ __volatile__("isb" ::: "memory"); }
@@ -355,6 +356,25 @@ static int ksu_gate_tests(uint64_t slide, const char *tag, volatile uint8_t *enf
            (unsigned long long)slide, dir);
     kg_check(enforce == 0, "gate_enforcing_0");
 
+    int kg_fast = (getenv("KSU_GATE_FULL") == NULL);
+    if (kg_fast) {
+        /* 快速路径：跳过 /proc/kallsyms（23MB 读+写）与 478k 行解析。240 个 undef
+         * 符号的 link 地址由内嵌表给出（runtime = link + slide），与 ko_patch 的
+         * syms.txt 输入格式一致；slide 已由调用方（kimage_vaddr/keys 槽位）校验。 */
+        FILE *sf = fopen(p_syms, "w");
+        int written = 0, badrange = 0;
+        if (sf) {
+            for (int i = 0; i < KG_SYMS_LINK_N; i++) {
+                uint64_t link = kg_syms_link[i].link;
+                if (link < 0xffffff8000000000ULL || link >= 0xffffffd000000000ULL) { badrange++; continue; }
+                fprintf(sf, "%s 0x%llx\n", kg_syms_link[i].name, (unsigned long long)link);
+                written++;
+            }
+            fclose(sf);
+        }
+        logmsg("KSUGATE fast: syms.txt written=%d badrange=%d (skip kallsyms) path=%s", written, badrange, p_syms);
+        kg_check(sf != NULL && written == KG_SYMS_LINK_N && badrange == 0, "syms_written");
+    } else {
     /* ---- 1. kptr_restrict -> kallsyms ---- */
     long kptr_orig = -1;
     int r = kg_read_int_file("/proc/sys/kernel/kptr_restrict", &kptr_orig);
@@ -524,6 +544,7 @@ static int ksu_gate_tests(uint64_t slide, const char *tag, volatile uint8_t *enf
         free(unds);
     }
     free(ks);
+    }
 
     /* ---- 3. ko_patch manager_raw.ko ---- */
     char rel[128] = {0};

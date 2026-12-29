@@ -1,0 +1,126 @@
+S4A769C: A5 start tid=24376 uid=2000 slide=0x2a15200000 pa_base=0xc7800000 spray=3968 spray_b=1024 target_cpu=6 read_cpu=5
+S4A769C: PRECHECK ok buffer=16387 (orig pages ~4112)
+S4A769C: phase0: uhid kmalloc leak (kmalloc enable was 0)
+S4A769C: kmalloc leak attempt 0: n=4096 found=1 ptr=0xffffff8ae5480000 call_site=0xffffffea96180390
+S4A769C: uhid obj=0xffffff8ae5480000 input_buf=0xffffff8ae5480048
+S4A769C: CHECK PASS uhid_input_buf_kernel_ptr
+S4A769C: cc_s ready
+S4A769C: TIMING cc_s_ready +0ms
+S4A769C: TIMING kb_init +0ms
+S4A769C: shrink: buffer_size_kb=7
+
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: TIMING shrink +11ms
+S4A769C: spray[A] done: regions=3968 base=0x7bd8400000
+S4A769C: spray[A] done: regions=3968 base=0x79e8200000
+S4A769C: spray[A] done: regions=3968 base=0x77f8000000
+S4A769C: spray[A] done: regions=3968 base=0x7607e00000
+S4A769C: spray[A] done: regions=3968 base=0x7417c00000
+S4A769C: spray[A] done: regions=3968 base=0x7227a00000
+S4A769C: spray[A] done: regions=3968 base=0x7037800000
+S4A769C: spray[A] done: regions=3968 base=0x6e47600000
+S4A769C: TIMING sprayA_done +86ms
+S4A769C: grow: buffer_size_kb=47
+
+S4A769C: CHECK PASS grow_kb_set
+S4A769C: TIMING grow +86ms
+S4A769C: spray[B] done: regions=1024 base=0x6dc7400000
+S4A769C: TIMING p3_kv +234ms
+S4A769C: TIMING p3_cpubuf +302ms
+S4A769C: kimage_vaddr=0xffffffea95200000 kimage_voffset=0xffffffe9cda00000
+S4A769C: derived slide=0x2a15200000 pa_base=0xc7800000 (args 0x2a15200000/0xc7800000)
+S4A769C: CHECK PASS slide_matches
+S4A769C: CHECK PASS pa_base_matches
+S4A769C: pte_zero=0x1600000ca142fc3
+S4A769C: nr_pages~12 (grow_kb=44 attempt=0)
+S4A769C: CHECK PASS nr_pages_ge3
+S4A769C: TIMING p3_bpwalk +739ms
+S4A769C: TIMING p3_pg +878ms
+S4A769C: TIMING p3_sig +1078ms
+S4A769C: good[11] pg=0xffffff8bd3b18000
+S4A769C: VERIFY attempt=0 target_idx=11 (np=12)
+S4A769C: TIMING phase3_done +1078ms
+S4A769C: CHECK PASS target_neighbour_is_our_pte_page
+S4A769C: ev32 ready (32 fields)
+S4A769C: A5: PA_ring=0xbd3b18000 PA_pte=0xbd3b19000 PA_uhid=0xae5480000 PTE_FLAGS_N=0xe8000000000f43
+S4A769C: A5 payload q0=0xffffffff q17=0xe8000bd3b19f43 q44=0xe8000ae5480f43 q255=0x1600000ca142fc3
+S4A769C: phase5: round32 target=11
+S4A769C: round32: attempt 0 S_m=0xd3000 S_next=0xd4000 hist_len=684
+S4A769C: round32: pre-trigger stats 418/48688 (expect 418/48688)
+S4A769C: round32: post-trigger stats 419/48960 (expect 419/48960)
+S4A769C: CHECK PASS round32_oob_stats
+S4A769C: TIMING round32_done +1250ms
+S4A769C: FOUND self-map region map=0 idx=1795 base=0x7cb8a00000 pte0=0xffffffff
+S4A769C: CHECK PASS selfmap_region_found_32
+S4A769C: TIMING scan_found +1252ms
+S4A769C: phase7: verify PTE page via self-map at 0x7cb8a11000
+S4A769C: selfmap: PTE[0]=0xffffffff [1]=0x1600000ca142fc3 [15]=0x1600000ca142fc3 [16]=0xffffffff [17]=0xe8000bd3b19f43 [18]=0x1600000ca142fc3 [44]=0xe8000ae5480f43 [256]=0xffffffff [300]=0xe8000ae5480f43 [511]=0x1600000ca142fc3
+S4A769C: CHECK PASS selfmap_full_page_verified
+S4A769C: mapped reads: PTE[300]->uhid+0x48=0xffffffff PTE[44]->uhid+0x48=0xffffffff (expect q0=0xffffffff)
+S4A769C: CHECK PASS selfmap_arbitrary_pa_mapping
+S4A769C: KSUGATE[L3] selfmap escalate: PTE[100]=PA_K(0xca191000) PTE[200]=PA_S(0xca19a000)
+S4A769C: KSUGATE[L3] pte readback k[100]=0xe80000ca191f43 s[200]=0xe80000ca19af43
+S4A769C: KSUGATE[L3] slots[PTE 100/200] c0=0xffffffea95427b6c c1=0xffffffea9544e554 c2=0xffffffea952b4964 c3=0xffffffea9544d94c s0=0xffffffea9551c5e4 s1=0xffffffea95b34150 s2=0xffffffea958993b0 enf=1
+S4A769C: KSUGATE CHECK PASS selfmap_slots_match_expected
+S4A769C: KSUGATE[L3] capset rc=0 errno=95
+S4A769C: KSUGATE[L3] setresuid(0,0,0) rc=0 errno=95 uid=0 euid=0
+S4A769C: KSUGATE CHECK PASS uid_is_0
+S4A769C: KSUGATE[L3] start uid=0 euid=0 enforce=0 slide=0x2a15200000 dir=/data/local/tmp/ksu_gate
+S4A769C: KSUGATE CHECK PASS gate_enforcing_0
+S4A769C: KSUGATE fast: syms.txt written=240 badrange=0 (skip kallsyms) path=/data/local/tmp/ksu_gate/syms.txt
+S4A769C: KSUGATE CHECK PASS syms_written
+S4A769C: KSUGATE osrelease=6.18.21-android17-5-g5489049a8442-ab16881216-4k
+S4A769C: KSUGATE ko_patch exit=0 PATCHED=240 MISSING=0 loglen=146
+S4A769C: KSUGATE CHECK PASS ko_patch_ok
+S4A769C: KSUGATE patched.ko read=0 size=550228 und=0 vermagic_exact=1
+S4A769C: KSUGATE CHECK PASS patched_ko_valid
+S4A769C: KSUGATE kernelsu already live before late-load [kernelsu 311296 2 - Live 0x0000000000000000 (O)] (skip ksud late-load)
+S4A769C: KSUGATE CHECK PASS ksud_late_load_live
+S4A769C: KSUGATE re-assert enforcing=0 after channel A (readback=0)
+S4A769C: KSUGATE init_module(manager_patched) rc=-1 errno=17 (File exists) kernelsu_live=1 [kernelsu 311296 2 - Live 0x0000000000000000 (O)]
+S4A769C: KSUGATE CHECK PASS init_manager_patched_gate
+S4A769C: KSUGATE CHECK PASS kernelsu_live
+S4A769C: KSUGATE init_module(lko) rc=-1 errno=17 (File exists) kernelsu_live=1 [kernelsu 311296 2 - Live 0x0000000000000000 (O)]
+S4A769C: KSUGATE CHECK PASS init_lko_gate
+S4A769C: KSUGATE CHECK PASS kernelsu_live_after
+S4A769C: KSUGATE init_module(t769c) rc=0 errno=0 (Success)
+S4A769C: KSUGATE CHECK PASS init_t769c_loaded
+S4A769C: KSUGATE t769c state=1 sysfs=1 [t769c 8192 0 - Live 0x0000000000000000]
+S4A769C: KSUGATE CHECK PASS t769c_live
+S4A769C: KSUGATE delete_module(t769c) rc=0 errno=0 (Success) state_after=0
+S4A769C: KSUGATE CHECK PASS t769c_deleted
+S4A769C: KSUGATE iomem Kernel code:   c7800000-c9a0ffff : Kernel code
+S4A769C: KSUGATE iomem read rc=0 len=9047 kcode_nonzero=1
+S4A769C: KSUGATE CHECK PASS iomem_real_addrs
+S4A769C: KSUGATE pagemap va=0x7e4cc59000 present=1 pfn=0xb3daf3 struct_page=0xfffffffeecf6bcc0
+S4A769C: KSUGATE CHECK PASS pagemap_pfn
+S4A769C: KSUGATE bpf(BPF_MAP_CREATE ARRAY) fd=7 errno=0 (Success)
+S4A769C: KSUGATE CHECK PASS bpf_map_create
+S4A769C: KSUGATE[L3] done fail=0
+S4A769C: KSUGATE CHECK PASS static_call_keys_restored
+S4A769C: KSUGATE[L3] error_log truncate fd=7 errno=0
+S4A769C: KSUGATE CHECK PASS enforcing_restored_1
+S4A769C: CHECK PASS ksu_gate_all
+S4A769C: TIMING gate_done +1333ms
+S4A769C: phase9: self-map repair (512 entries -> PTE_zero, PTE[17] last)
+S4A769C: self-map repair stores done
+S4A769C: phase10: 99163 readback
+S4A769C: readback PTE[0] pte_zero_ok=1
+S4A769C: readback PTE[1] pte_zero_ok=1
+S4A769C: readback PTE[16] pte_zero_ok=1
+S4A769C: readback PTE[17] pte_zero_ok=1
+S4A769C: readback PTE[18] pte_zero_ok=1
+S4A769C: readback PTE[44] pte_zero_ok=1
+S4A769C: readback PTE[256] pte_zero_ok=1
+S4A769C: readback PTE[300] pte_zero_ok=1
+S4A769C: readback PTE[511] pte_zero_ok=1
+S4A769C: CHECK PASS selfmap_repair_verified_99163
+S4A769C: TIMING repair_readback +1483ms
+S4A769C: phase11: TLB flush + verify
+S4A769C: mprotect rc=0/0 errno=0
+S4A769C: post-repair reads: r0=0x0 r1=0x0 r16=0x0 rS=0x0 r44=0x0 r300=0x0
+S4A769C: CHECK PASS post_repair_reads_zero
+S4A769C: cleanup: start
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=0
+S4A769C: TIMING end +1633ms

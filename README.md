@@ -272,6 +272,13 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   deterministic 100%), and a 100x full-chain speedup is bounded by ksud late-load (~1s) and the
   23MB kallsyms read (`docs/VALIDATION.zh.md` §12).
 
+- Fast L3 chain (boot `c685c386`): `tools/fullpage769c.c` integrates `kread_batch.inc` (cc_b 16-field
+  batched read, 30ms/slot -> 4-12ms/slot), `ksu_syms_link.inc` (gate fast path skips the 23MB kallsyms
+  read/write, 1.0s -> 70ms), a 12-page ring + spray_b=1024 + in-tool retry (on miss: grow back to orig,
+  shrink, 8-CPU respray, grow, verify; up to 6 attempts); attempt0 hits in 1.8-2.0s, 19/20 single-run
+  successes (`evidence/ksu_gate_L3_fast5b_1/2/3.log`, `docs/VALIDATION.zh.md` §13). Deterministic 100%
+  hit is bounded by SHUFFLE_PAGE_ALLOCATOR / RCU_TABLE_FREE (PTE pages 0/15 physically adjacent).
+
 ## Files
 
 - `tools/lpe769c.c`: full chain (Stage 4/5) — uhid leak, page-table spray, round1,

@@ -13,7 +13,7 @@ OUTDIR     ?= bin
 DEVICE_DIR ?= /data/local/tmp
 ADB        ?= adb
 
-TOOLS := probe769c calib769c2 stage4a_769c lpe769c b3_769c b3_victim b3_child oracle_rot diag_task diag_keys kpfscan \
+TOOLS := probe769c calib769c2 stage4a_769c lpe769c b3_769c fullpage769c b3_victim b3_child oracle_rot diag_task diag_keys kpfscan \
          probe_fault_events probe_hist_kfree
 BINS  := $(addprefix $(OUTDIR)/,$(TOOLS))
 
