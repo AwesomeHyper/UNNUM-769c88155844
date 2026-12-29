@@ -1,0 +1,45 @@
+CALIB769C: start tid=1063 uid=2000 mode=growall slide=0x24bf000000 regionsA=4096 regionsB=0 target_cpu=6 read_cpu=5
+CALIB769C: PRECHECK ok buffer_size_kb=16387
+CALIB769C: synth cc_s ready
+CALIB769C: shrink: buffer_size_kb=7
+ (expect 7)
+CALIB769C: CHECK PASS shrink_to_2_pages
+CALIB769C: spray[A] done: regions=4096 base=0x7ac2600000
+CALIB769C: spray[A] done: regions=4096 base=0x78c2400000
+CALIB769C: spray[A] done: regions=4096 base=0x76c2200000
+CALIB769C: spray[A] done: regions=4096 base=0x74c2000000
+CALIB769C: spray[A] done: regions=4096 base=0x72c1e00000
+CALIB769C: spray[A] done: regions=4096 base=0x70c1c00000
+CALIB769C: spray[A] done: regions=4096 base=0x6ec1a00000
+CALIB769C: spray[A] done: regions=4096 base=0x6cc1800000
+CALIB769C: grow: buffer_size_kb=11
+ (expect 11 -> 3 pages)
+CALIB769C: CHECK PASS grow_to_3_pages
+CALIB769C: meminfo MemFree:          880064 kB
+CALIB769C: meminfo PageTables:       414580 kB
+CALIB769C: global_trace+0x20 (array_buffer.buffer) read=0 -> 0xffffff808248a400
+CALIB769C: trace_buffer+0x48 (buffers) read=0 -> 0xffffff80824881c0
+CALIB769C: buffers[6] read=0 -> 0xffffff8082495800
+CALIB769C: cpu_buffer.nr_pages read=0 -> 3
+CALIB769C: cpu_buffer head=0xffffff80c417e400 tail=0xffffff80c417e400 commit=0xffffff80c417e400 reader=0xffffff89ac5d39c0
+CALIB769C: cpu_buffer.pages read=0 -> 0xffffff80c417e400
+CALIB769C: bpage(P)+0x00 list.next raw=0xffffff8925b46840 masked=0xffffff8925b46840
+CALIB769C: bpage(Q)+0x00 list.next raw=0xffffff8a383ab500 masked=0xffffff8a383ab500
+CALIB769C: bp[P]=0xffffff80c417e400 page=0xffffff80e361f000 pfn=0xe361f in_dm=1 write=0x0
+CALIB769C: bp[P] neighbour pfn=0xe3620 q0=0x60aaaaaa q1=0xffec200000000000 q2=0xff9500000074ffff q3=0xffffffffffffffff q4=0xffffffffffffffff q5=0xffffffffffffffff q6=0x8dffffffff q7=0xffcd0a0000000000
+CALIB769C: bp[P] neighbour_is_our_pte_zero=0 (expect q0=0x1600000ca142fc3)
+CALIB769C: CHECK FAIL neighbour_P_is_our_pte_zero
+CALIB769C: bp[Q]=0xffffff8925b46840 page=0xffffff8b296ac000 pfn=0xb296ac in_dm=1 write=0x0
+CALIB769C: bp[Q] neighbour pfn=0xb296ad q0=0x0 q1=0x0 q2=0x0 q3=0x0 q4=0x0 q5=0x0 q6=0x0 q7=0x0
+CALIB769C: bp[Q] neighbour_is_our_pte_zero=0 (expect q0=0x1600000ca142fc3)
+CALIB769C: CHECK FAIL neighbour_Q_is_our_pte_zero
+CALIB769C: bp[N1]=0xffffff8a383ab500 page=0xffffff889e671000 pfn=0x89e671 in_dm=1 write=0x0
+CALIB769C: bp[N1] neighbour pfn=0x89e672 q0=0x1600000ca142fc3 q1=0x0 q2=0x0 q3=0x0 q4=0x0 q5=0x0 q6=0x0 q7=0x0
+CALIB769C: bp[N1] neighbour_is_our_pte_zero=1 (expect q0=0x1600000ca142fc3)
+CALIB769C: CHECK PASS neighbour_N1_is_our_pte_zero
+CALIB769C: bp[R]=0xffffff89ac5d39c0 page=0xffffff80a788b000 pfn=0xa788b in_dm=1 write=0x0
+CALIB769C: bp[R] neighbour pfn=0xa788c q0=0x65676469772f7461 q1=0x6863726165532f74 q2=0x7661532477656956 q3=0x3b65746174536465 q4=0x6f72646e614c3900 q5=0x637070612f786469 q6=0x69772f7461706d6f q7=0x6165532f74656764
+CALIB769C: stability: cpu_buffer.pages re-read=0xffffff80c417e400 (was 0xffffff80c417e400) STABLE
+CALIB769C: cleanup: start
+CALIB769C: cleanup: done
+CALIB769C: RESULT fail_count=2

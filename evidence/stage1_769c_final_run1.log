@@ -1,0 +1,42 @@
+PROBE769C: start tid=7707 uid=2000 comm=bpfprobe
+PROBE769C: PRECHECK ok (tracing_on=0 synth=[] trigger empty enable=0 overwrite=1 buffer=16387)
+PROBE769C: pinned cpu=6 (getcpu=6)
+PROBE769C: dry-run stats entries=0 bytes=0
+PROBE769C: phase1: kmalloc leak
+PROBE769C: raw read attempt 0: n=4096 found=1 ptr=0xffffff88ff3c4000 call_site=0xffffffe53ff80390
+PROBE769C: uhid obj=0xffffff88ff3c4000 input_buf=0xffffff88ff3c4048
+PROBE769C: CHECK PASS uhid_input_buf_kernel_ptr
+PROBE769C: phase2: synth event setup
+PROBE769C: synthetic_events=[cc769	long[] st
+]
+PROBE769C: CHECK PASS synth_created
+PROBE769C: phase3: measure rss_stat size (attempt 0)
+PROBE769C: S_m=0xb5000
+PROBE769C: CHECK PASS size_measure_ok
+PROBE769C: S_next=0xb6000 CONST=0xffffff88ff30e048
+PROBE769C: exploit hist: hist:keys=common_pid:v=size+0xffffff88ff30e048:onmatch(kmem.rss_stat).cc769($v) if common_pid == 7707 && member == 1 && size == 0xb6000
+PROBE769C: CHECK PASS exploit_hist_registered
+PROBE769C: phase4: uhid payload
+PROBE769C: uhid write(128) rc=-1 errno=95 (Operation not supported on transport endpoint) [expect -1 EOPNOTSUPP]
+PROBE769C: CHECK PASS uhid_payload_written
+PROBE769C: phase5: critical window T=2000
+PROBE769C: pre-trigger stats entries=18 bytes=2000 (expect 18/2000)
+PROBE769C: CHECK PASS pre_trigger_stats_18_2000
+PROBE769C: post-trigger stats entries=19 bytes=2020 (expect 19/2020)
+PROBE769C: CHECK PASS post_trigger_stats_19_2020
+PROBE769C: CHECK PASS hist_entry_common_pid
+PROBE769C: post-marker stats entries=20 bytes=2136 (expect 20/2136)
+PROBE769C: CHECK PASS post_marker_stats
+PROBE769C: phase6: trace text
+PROBE769C: trace read n=3916
+PROBE769C: trace has: cc769=1 STACK=1 print=0
+PROBE769C: CHECK PASS trace_has_synth
+PROBE769C: cc769 line len=16
+PROBE769C: cc769 line head: cc769: st=STACK:
+PROBE769C: cleanup: start
+PROBE769C: cleanup: done
+PROBE769C: CHECK PASS post_tracing_on_0
+PROBE769C: CHECK PASS post_synth_empty
+PROBE769C: CHECK PASS post_trigger_empty
+PROBE769C: CHECK PASS post_buffer_size_kb_16387
+PROBE769C: RESULT fail_count=0

@@ -1,0 +1,54 @@
+[64870.882512][T20347] Unable to handle kernel paging request at virtual address 0000001000000b23
+[64870.882524][T20347] Mem abort info:
+[64870.882526][T20347]   ESR = 0x0000000096000045
+[64870.882528][T20347]   EC = 0x25: DABT (current EL), IL = 32 bits
+[64870.882531][T20347]   SET = 0, FnV = 0
+[64870.882532][T20347]   EA = 0, S1PTW = 0
+[64870.882534][T20347]   FSC = 0x05: level 1 translation fault
+[64870.882536][T20347] Data abort info:
+[64870.882537][T20347]   ISV = 0, ISS = 0x00000045, ISS2 = 0x00000000
+[64870.882539][T20347]   CM = 0, WnR = 1, TnD = 0, TagAccess = 0
+[64870.882541][T20347]   GCS = 0, Overlay = 0, DirtyBit = 0, Xs = 0
+[64870.882542][T20347] user pgtable: 4k pages, 39-bit VAs, pgdp=00000000a8ac5000
+[64870.882545][T20347] [0000001000000b23] pgd=0000000000000000, p4d=0000000000000000, pud=0000000000000000
+[64870.882550][T20347] Internal error: Oops: 0000000096000045 [#1]  SMP
+[64870.882556][T20347] Dumping ftrace buffer:
+[64870.882559][T20347] ---------------------------------
+[64870.882589][T20347] ---------------------------------
+[64870.882612][T20347] Modules linked in: <redacted: vendor OOT modules and one third-party module>
+[64870.883162][T20347] CPU: 5 UID: 10127 PID: 20347 Comm: app-thread Tainted: G        W  O        6.18.21-android17-5-g5489049a8442-ab16881216-4k #1 PREEMPT  eb2f973855fb795d4120acce20aeb65f4a6471dc
+[64870.883167][T20347] Tainted: [W]=WARN, [O]=OOT_MODULE
+[64870.883169][T20347] Hardware name: Qualcomm Technologies, Inc. Art MTP,pokemon (DT)
+[64870.883171][T20347] pstate: 63400005 (nZCv daif +PAN -UAO +TCO +DIT -SSBS BTYPE=--)
+[64870.883174][T20347] pc : __umount_mnt+0x78/0x148
+[64870.883182][T20347] lr : umount_tree+0x264/0x398
+[64870.883188][T20347] sp : ffffffc0e142bb00
+[64870.883189][T20347] x29: ffffffc0e142bb00 x28: 0000000000980000 x27: ffffff888bb75ae0
+[64870.883193][T20347] x26: 00000000400004d8 x25: ffffff8a69114740 x24: ffffffe54198d000
+[64870.883196][T20347] x23: ffffffe54198dfa8 x22: ffffffe54198d000 x21: ffffffc0e142bb38
+[64870.883198][T20347] x20: ffffff889188c0b8 x19: 0000000000000000 x18: ffffffe5416fe240
+[64870.883201][T20347] x17: 0000000016c4bba6 x16: 0000000016c4bba6 x15: ffffffc0e142baf8
+[64870.883203][T20347] x14: 0000000000000002 x13: ffffff88919f0f90 x12: ffffff8960fc5470
+[64870.883206][T20347] x11: ffffff889188c090 x10: ffffff889188c090 x9 : 0000001000000b1b
+[64870.883209][T20347] x8 : ffffff8082ea74b8 x7 : 0000000000000001 x6 : fffffffebef46188
+[64870.883211][T20347] x5 : 00000000000007d0 x4 : 000000000000e9c3 x3 : 0000000000000000
+[64870.883214][T20347] x2 : 0000000000000001 x1 : ffffffe5417ce0e0 x0 : ffffff889188c000
+[64870.883217][T20347] Call trace:
+[64870.883218][T20347]  __umount_mnt+0x78/0x148 (P)
+[64870.883222][T20347]  umount_tree+0x264/0x398
+[64870.883225][T20347]  put_mnt_ns+0x70/0xd4
+[64870.883229][T20347]  free_nsproxy+0x1c/0x20c
+[64870.883234][T20347]  exit_task_namespaces+0x64/0x9c
+[64870.883238][T20347]  do_exit+0x148/0x2c4
+[64870.883242][T20347]  do_group_exit+0x38/0x98
+[64870.883245][T20347]  get_signal+0x6dc/0x840
+[64870.883249][T20347]  arch_do_signal_or_restart+0xe8c/0x239c
+[64870.883251][T20347]  exit_to_user_mode_loop+0xf4/0x164
+[64870.883256][T20347]  el0_svc+0x94/0x98
+[64870.883262][T20347]  el0t_64_sync_handler+0x84/0x130
+[64870.883264][T20347]  el0t_64_sync+0x1c4/0x1c8
+[64870.883268][T20347] Code: b40000c8 f9400009 f9000109 b4000049 (f9000528) 
+[64870.883270][T20347] ---[ end trace 0000000000000000 ]---
+[64870.883272][T20347] Kernel panic - not syncing: Oops: Fatal exception
+[64870.883274][T20347] SMP: stopping secondary CPUs
+[64871.156929][T20347] Kernel Offset: 0x24bf000000 from 0xffffffc080000000

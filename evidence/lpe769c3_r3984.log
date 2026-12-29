@@ -1,0 +1,86 @@
+S4A769C: start tid=19561 uid=2000 slide=0x24bf000000 pa_base=0xc7800000 spray=3984 spray_b=8 target_cpu=6 read_cpu=5 verify_only=0
+S4A769C: PRECHECK ok buffer=16387
+S4A769C: phase0: uhid kmalloc leak
+S4A769C: kmalloc leak attempt 0: n=4096 found=1 ptr=0xffffff8a02334000 call_site=0xffffffe53ff80390
+S4A769C: uhid obj=0xffffff8a02334000 input_buf=0xffffff8a02334048
+S4A769C: CHECK PASS uhid_input_buf_kernel_ptr
+S4A769C: cc_s ready
+S4A769C: shrink: buffer_size_kb=7
+
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: spray[A] done: regions=3984 base=0x75aba00000
+S4A769C: spray[A] done: regions=3984 base=0x73b9800000
+S4A769C: spray[A] done: regions=3984 base=0x71c7600000
+S4A769C: spray[A] done: regions=3984 base=0x6fd5400000
+S4A769C: spray[A] done: regions=3984 base=0x6de3200000
+S4A769C: spray[A] done: regions=3984 base=0x6bf1000000
+S4A769C: spray[A] done: regions=3984 base=0x69fee00000
+S4A769C: spray[A] done: regions=3984 base=0x680cc00000
+S4A769C: grow: buffer_size_kb=11
+
+S4A769C: CHECK PASS grow_to_3_pages
+S4A769C: spray[B] done: regions=8 base=0x680ba00000
+S4A769C: kimage_vaddr=0xffffffe53f000000 kimage_voffset=0xffffffe477800000
+S4A769C: derived slide=0x24bf000000 pa_base=0xc7800000 (args 0x24bf000000/0xc7800000)
+S4A769C: CHECK PASS slide_matches
+S4A769C: CHECK PASS pa_base_matches
+S4A769C: CHECK PASS nr_pages_3
+S4A769C: bpages P=0xffffff89ac5d39c0 Q=0xffffff8ac17af640 N1=0xffffff892a4d2880
+S4A769C: bp[0] page=0xffffff80a788b000 pfn=0xa788b neighbour pfn=0xa788c q0=0x0 q1=0x1fe00000000 q2=0x0 q3=0x0 good=0
+S4A769C: bp[1] page=0xffffff8098dd5000 pfn=0x98dd5 neighbour pfn=0x98dd6 q0=0x1600000ca142fc3 q1=0x0 q2=0x0 q3=0x0 good=1
+S4A769C: bp[2] page=0xffffff80d7551000 pfn=0xd7551 neighbour pfn=0xd7552 q0=0x0 q1=0x0 q2=0x0 q3=0x0 good=0
+S4A769C: extra PTE checks target=1: e15=0x0(0) e64=0x0(0) e511=0x0(0)
+S4A769C: VERIFY P=0 Q=1 N1=0 -> target_idx=1
+S4A769C: CHECK PASS target_neighbour_is_our_pte_page
+S4A769C: phase3b: task walk from init_task=0xffffffe5416ff240
+S4A769C: our_task=0xffffff8a60f61480
+S4A769C: CHECK PASS task_struct_found
+S4A769C: cc769 ready
+S4A769C: PA_K=0xca191000 PA_S=0xca19a000 PA_Z=0xca142000 PTE_zero=0x1600000ca142fc3
+S4A769C: payload q0=0xca142fc3ffffffff q1=0xca191f4301600000 q10=0xca19af4300e80000 q14=0xca19ef4300e80000 q15=0xe80000
+S4A769C: phase5: OOB round 1 target=1
+S4A769C: round1: attempt 0 S_m=0x147000 S_next=0x148000 CONST=0xffffff8a021ec048
+S4A769C: round1: pre-trigger stats 70/8136 (expect 70/8136)
+S4A769C: round1: post-trigger stats 70/8136 (expect 71/8156)
+S4A769C: round1: no synth event (size mismatch), retry
+S4A769C: round1: attempt 1 S_m=0x14a000 S_next=0x14b000 CONST=0xffffff8a021e9048
+S4A769C: round1: pre-trigger stats 70/8136 (expect 70/8136)
+S4A769C: round1: post-trigger stats 71/8156 (expect 71/8156)
+S4A769C: CHECK PASS round1_oob_stats
+S4A769C: phase6: scan regions for corrupted PTE page
+S4A769C: FOUND region cpu=3 idx=3469 base=0x7186e00000 capable0=0xffffffe53f227b6c
+S4A769C: CHECK PASS region_found
+S4A769C: syslog_2..4 slots zeroed
+S4A769C: slots: c0=0xffffffe53f227b6c c1=0xffffffe53f24e554 c2=0xffffffe53f0b4964 c3=0xffffffe53f24d94c s0=0xffffffe53f31c5e4 s1=0xffffffe53f934150 s2=0xffffffe53f6993b0
+S4A769C: active: 1 1 1 1 | 1 1 1 ; enforcing=1
+S4A769C: CHECK PASS static_call_slots_match_expected
+S4A769C: phase7: patch keys + enforcing, capset, setresuid(0)
+S4A769C: capset rc=0 errno=95
+S4A769C: setresuid(0,0,0) rc=0 errno=95 uid=0 euid=0
+S4A769C: CHECK PASS uid_is_0
+S4A769C: CapEff after capset/setresuid=0x0 (cap_capset replaced -> no cred assignment; full caps via cred write below)
+S4A769C: CHECK PASS static_call_keys_restored
+S4A769C: error_log truncate fd=6 errno=95
+S4A769C: CHECK PASS enforcing_restored_1
+S4A769C: task->cred read=0 -> 0xffffff80c3e3cf00
+S4A769C: cred pa=0xc3e3cf00 page=0xc3e3c000 off=0xf00
+S4A769C: round2_cred: attempt 0 S_m=0x14e000 S_next=0x14f000 CONST=0xffffff8a021e5048
+S4A769C: round2_cred: pre-trigger stats 70/8136 (expect 70/8136)
+S4A769C: round2_cred: post-trigger stats 71/8156 (expect 71/8156)
+S4A769C: CHECK PASS round2_cred_oob_stats
+S4A769C: cred before: uid=0 euid=0
+S4A769C: after cred write: CapEff=0xffffffff CapPrm=0xffffffff CapInh=0xffffffff CapBnd=0xffffffff uid=0 gid=0
+S4A769C: CHECK PASS cap_full_via_cred_write
+S4A769C: phase8: repair round target=1
+S4A769C: repair q0=0xca142fc3ffffffff q1=0xca142fc301600000 q15=0x1600000
+S4A769C: repair: attempt 0 S_m=0x150000 S_next=0x151000 CONST=0xffffff8a021e3048
+S4A769C: repair: pre-trigger stats 70/8136 (expect 70/8136)
+S4A769C: repair: post-trigger stats 71/8156 (expect 71/8156)
+S4A769C: CHECK PASS repair_round_ok
+S4A769C: phase9: TLB flush + verify
+S4A769C: mprotect rc=0/0 errno=95
+S4A769C: post-repair reads: r0=0x0 r1=0x0 rS=0x0
+S4A769C: CHECK PASS post_repair_reads_zero
+S4A769C: cleanup: start
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=0

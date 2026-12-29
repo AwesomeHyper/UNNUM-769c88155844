@@ -1,0 +1,10 @@
+UNNUM-769c88155844 synthetic event stack-field length-wrap OOB write research
+Copyright (c) 2026 Aoki-Shinshi
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+No third-party code is bundled in this repository.  Linux kernel source
+excerpts quoted in docs/ are GPL-2.0-only (see THIRD-PARTY-NOTICES.md and
+LICENSES/GPL-2.0-only.txt).

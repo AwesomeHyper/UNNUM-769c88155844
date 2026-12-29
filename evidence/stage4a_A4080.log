@@ -1,0 +1,43 @@
+S4A769C: start tid=7844 uid=2000 slide=0x24bf000000 spray=4080 target_cpu=6 read_cpu=5
+S4A769C: PRECHECK ok buffer=16387
+S4A769C: cc_s ready
+S4A769C: shrink: buffer_size_kb=7
+ (expect 7)
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: spray[A] done: regions=4080 base=0x7c3cc00000
+S4A769C: spray[A] done: regions=4080 base=0x7a3ea00000
+S4A769C: spray[A] done: regions=4080 base=0x7840800000
+S4A769C: spray[A] done: regions=4080 base=0x7642600000
+S4A769C: spray[A] done: regions=4080 base=0x7444400000
+S4A769C: spray[A] done: regions=4080 base=0x7246200000
+S4A769C: spray[A] done: regions=4080 base=0x7048000000
+S4A769C: spray[A] done: regions=4080 base=0x6e49e00000
+S4A769C: grow: buffer_size_kb=11
+ (expect 11)
+S4A769C: CHECK PASS grow_to_3_pages
+S4A769C: cpu_buffer.nr_pages=3 (expect 3)
+S4A769C: CHECK PASS nr_pages_3
+S4A769C: bpages P=0xffffff8882f41500 Q=0xffffff8a14848200 N1=0xffffff80d31de980
+S4A769C: bp[0] page=0xffffff8bb7d52000 pfn=0xbb7d52 in_dm=1
+S4A769C: bp[0] neighbour pfn=0xbb7d53 q0=0x1600000ca142fc3 q1=0x0 q2=0x0 q3=0x0 good=1
+S4A769C: bp[1] page=0xffffff890dd21000 pfn=0x90dd21 in_dm=1
+S4A769C: bp[1] neighbour pfn=0x90dd22 q0=0x15e000002d66200 q1=0x750000039de202e8 q2=0x6d0000079a000001 q3=0xf203e49c10003404 good=0
+S4A769C: bp[2] page=0xffffff8af446b000 pfn=0xaf446b in_dm=1
+S4A769C: bp[2] neighbour pfn=0xaf446c q0=0xa9eaa0e8 q1=0xa9eaa108 q2=0xa9eaa128 q3=0xa9eaa148 good=0
+S4A769C: VERIFY P=1 Q=0 N1=0 -> target_idx=0
+S4A769C: CHECK PASS target_neighbour_is_our_pte_page
+S4A769C: S_m=0x106000
+S4A769C: CHECK PASS expl_hist_registered
+S4A769C: phase5: padding target_idx=0 (write order P,Q,N1)
+S4A769C: pre-trigger stats entries=35 bytes=4056 (expect 35/4056)
+S4A769C: CHECK PASS pre_trigger_stats
+S4A769C: post-trigger stats entries=36 bytes=4076 (expect 36/4076)
+S4A769C: CHECK PASS post_trigger_stats_plus20
+S4A769C: phase6: verify event location in target page
+S4A769C: target page+4056 hdr=0x40007a500117244 (r=0) entry=0x1ea4040007a5 (r=0) field=0x107000 (r=0) expect field=0x107000
+S4A769C: CHECK PASS event_header_at_4056_len20
+S4A769C: CHECK PASS event_entry_type_pid_at_4060
+S4A769C: CHECK PASS event_field_value_at_4068
+S4A769C: cleanup: start
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=0
