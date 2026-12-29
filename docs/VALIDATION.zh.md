@@ -241,3 +241,55 @@ uhid kmalloc 泄漏 + 单轮 OOB + keys 扫描 + 修复轮 + oracle 复核），
 3d10f82f5f398eeaaf4bf7cc5cd477e32b0db22fc7fb38da2cd6f27403b080a7  evidence/ksu_gate_L4_ksud_liveboot.log
 7db2102547804e8de92b88ef98a5a9985c1fd0b013441c0b954bcc30f0474891  tools/ksu_gate.inc
 ```
+
+
+## 11. 干净 boot L3（A5 整页）经通道 A（ksud）late-load 加载 KernelSU（2026-12-30，boot `dd4f6ae5-c8c6-438b-8c8c-32dd459766bc`）
+
+设备经用户主动重启进入干净 boot（kernelsu 未加载、无 su/root）。选用 **L3（A5 整页链，
+`tools/fullpage769c.c`，`KSU_GATE=1`）** 完成一次全链路 late-load：
+
+- 准备：Shell 域 perf 98937 探针取 `slide=0x1f71000000`（`evidence/slide_98937_boot_dd4f6ae5_derive.txt`，
+  `BEST slide=0x1f71000000 score=2` 唯一；与门控 `kallsyms.txt` 的 `_text=0xffffffdff1000000` 一致）；
+  Shell 直接设 `buffer_size_kb=16387`。
+- Run 1（`ksu_gate_L3_cleanboot_1.log`，未入仓）：邻页未命中（`VERIFY P=0 Q=0 N1=0 -> target_idx=-1`）
+  → 安全中止，无 OOB。
+- Run 2（03:58:33–03:58:45，成功；其 stdout 日志随后被同 boot 的 live-boot 重试覆盖，见下）：
+  - 命中 `target_idx=2`，round32 OOB stats PASS；扫描找到自映射 region，整页 PTE 载荷校验与
+    PTE[300]/[44] 读 uhid+0x48 均 PASS；
+  - 门控通过自映射 PTE[16]/PTE[256] 映射 PA_K/PA_S，7 槽 keys + active + `enforcing=1` 校验通过 →
+    写 keys（capable→`bpf_lsm_capable`、capset→`bpf_lsm_capset`）+ `enforcing=0` → `capset` +
+    `setresuid(0)` uid 0；
+  - `kptr_restrict` 2→0→kallsyms 复制（240 符号）→恢复 2；`ko_patch` PATCHED=240 MISSING=0
+    （`/data/local/tmp/ksu_gate/ko_patch.log` 时间戳 03:58:41.665）；**通道 A：ksud
+    `late-load --allow-shell --kmi android17-6.18-kg5` 在 uptime 178.8–179.0 s 真正加载 kernelsu
+    （Live，311296 B）**——加载时 dmesg：`[KERNEL_SECURITY_CHECK]: ko_name is [kernelsu]`、
+    `KernelSU: shell is allowed at init!`（`allow_shell=1`）、`KernelSU: late load mode, skipping
+    kprobe hooks`、`KernelSU: dispatcher installed at slot 18`、`KernelSU: SELinux permissive or
+    disabled, apply rules!`（门控已置 `enforcing=0`），ksud（pid 30080，pgrp 30079）正常退出；
+  - 设备 `kernelsu Live`、su `uid=0` `u:r:ksu:s0`。
+- 说明（日志覆盖与 live-boot 重试）：03:58:54 在同一 boot（kernelsu 已 Live）上又重试了一次
+  （`evidence/ksu_gate_L3_liveboot_retry.log`），命中 `target_idx=2` 并完成 round32 OOB 与整页自映射，
+  但门控读 7 槽时得到异常值（`c0=0x0 c1=0x100000c00000 c2=0x10000000000 c3=0x0 s0=0x1 s1=0x0 s2=0x0`，
+  `enforcing=1`），`selfmap_slots_match_expected` CHECK FAIL → 跳过提权；随后自映射修复 + 99163
+  回读 9 项 + mprotect 读 0 均 PASS，`RESULT fail_count=1`。该重试覆盖了成功 run 的 stdout 日志
+  （`ksu_gate_L3_cleanboot_2.log`），故成功 run 的尾部（修复/清理）无原始 stdout；但成功加载由
+  以下独立证据确认：门控产物时间戳（`kallsyms.txt` 03:58:40.545、`syms.txt` 03:58:41.649、
+  `ko_patch.log`/`manager_patched.ko` 03:58:41.665）、加载时 dmesg（见上）、`kernelsu Live`
+  与 su 可用、重试前 `buffer_size_kb` 已恢复 16387（正常清理）。重试槽位异常原因未定：疑似
+  A5 载荷下 PTE[16]/PTE[256] 原值 `0x00000000ffffffff` 为“有效”描述符，对应 VA 若存在陈旧
+  TLB/预取翻译则会读到错误页（未找到显式访问，待后续复核）；重试后设备已修复且状态干净。
+- 设备终态：boot `dd4f6ae5` 未变；`kernelsu Live`（311296）；su 可用（`uid=0`，`u:r:ksu:s0`）；
+  `Enforcing`；`tainted=4608`；`kptr_restrict=2`；`tracing_on=0`；`buffer_size_kb=1410`；
+  `error_log` 0；`synthetic_events` 仅厂商 2 项；`rss_stat/trigger` 空；无残留进程；t769c 未加载。
+  加载后（~04:05）用 99163 读原语核对 7 个 static_call 槽位为原始 `cap_capable`/`cap_capset`/
+  `selinux_capable`/`selinux_capset`/`bpf_lsm_capable`/`bpf_lsm_capset` 运行时地址（+8 均为 1），
+  `selinux_state+0x630` 低字节 1（见 `evidence/ksu_gate_L3_cleanboot_lateload_state.log`）。
+
+新增证据哈希：
+
+```
+7006e013d6718dd3752c491559832d767501137024cc7271f0da9a7ef8773028  evidence/ksu_gate_L3_cleanboot_lateload_state.log
+9f22839cf8b27cd1e60f2ede7374d7418bb9de0e49d96fafd82776d67b1d6a51  evidence/ksu_gate_L3_liveboot_retry.log
+33f2440e427776a83fcb6fd2fe873ba15f85a6e60b12937df78409edf95341c8  evidence/slide_probe_boot_dd4f.log
+9c282f67ad47de2a46790084a708d4ddfe16afe91282649d0acea45fc0175f93  evidence/slide_98937_boot_dd4f6ae5_derive.txt
+```

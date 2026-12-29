@@ -43,7 +43,7 @@ on-device KernelSU gate validation for L1–L4.
 | Primitive | deterministic cross-page OOB write with controlled 128 B content; target page = reclaimed PTE page (page-table spray after ring shrink) |
 | Chain | round1 15 PTEs → LSM `static_call` keys + `selinux_state.enforcing=0` → `capset` + `setresuid(0)` → uid 0 + permissive → restore keys → task list walk → cred read (99163 string read) → pre-round2 TLB flush → round2 maps cred page → write gid=0 + caps `0x1ffffffffff` → repair round (zero-page PTEs) → readback → cleanup; 2/2 on new boot (`fail_count=0`) |
 | B3 self-contained chain | no 99163: uhid kmalloc leak → A1 `trace_pipe` neighbour oracle (rotation-aware) → single OOB round (PTE[1]=uhid page 2, PTE[2]=keys, PTE[3]=selinux) → scan keys for slide → `capset`+`setresuid(0)` → ptrace inject root victim (`b3_victim`→`b3_child`) → repair round + oracle recheck; 2/2 on 2026-12-30 (`fail_count=0`) |
-| KernelSU gate | L1 (v11) / L2 (A4 self-map) / L3 (A5 whole page) / L4 (B3) all PASS: `kptr_restrict` 2→0→kallsyms copy→restore 2, `ko_patch` (MISSING=0), **channel A: ksud (`/data/adb/ksud` or manager `libksud.so`) runs `late-load --allow-shell --kmi android17-6.18-kg5` to load kernelsu (poll `/proc/modules`; skipped if already live)**, channel-B compat checks `init_module(manager_patched/lko)=EEXIST`, `init_module(t769c)=0`+`delete_module=0`, `/proc/iomem`, pagemap PFN, `bpf(BPF_MAP_CREATE)`; on 2026-12-30 a clean boot (`a77c1638`, no root) completed G1 kernelsu load via L2 + perf 98937 slide; after the L4 clean-boot (`1246c0f5`) late-load, the gate was switched to channel A and rerun on a live boot with `fail_count=0` |
+| KernelSU gate | L1 (v11) / L2 (A4 self-map) / L3 (A5 whole page) / L4 (B3) all PASS: `kptr_restrict` 2→0→kallsyms copy→restore 2, `ko_patch` (MISSING=0), **channel A: ksud (`/data/adb/ksud` or manager `libksud.so`) runs `late-load --allow-shell --kmi android17-6.18-kg5` to load kernelsu (poll `/proc/modules`; skipped if already live)**, channel-B compat checks `init_module(manager_patched/lko)=EEXIST`, `init_module(t769c)=0`+`delete_module=0`, `/proc/iomem`, pagemap PFN, `bpf(BPF_MAP_CREATE)`; on 2026-12-30 a clean boot (`a77c1638`, no root) completed G1 kernelsu load via L2 + perf 98937 slide; after the L4 clean-boot (`1246c0f5`) late-load, the gate was switched to channel A and rerun on a live boot with `fail_count=0`; a clean boot (`dd4f6ae5`, no root) completed L3 late-load via channel A (ksud `late-load --allow-shell`), kernelsu Live |
 | Uses | U1 KASLR slide + pa_base; U2 cross-page OOB write into our PTE page; U3 Shell-domain LPE chain (uid 0 + full caps); U4 KernelSU loading (routes L1–L10, gates G1/G2/G3, ko_patch/init_module/manager late-load); see `docs/DESIGN.zh.md`, `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md` |
 | Limits | constants for `g5489049a8442`; needs tracefs 0666 files + `/dev/uhid` (Shell domain; App Enforcing unreachable); slide/pa_base derived at runtime; neighbour PTE page ownership double-signature check; repair round mandatory before exit; B3 relies on the `trace_pipe` rotation model (3 ring pages + 1 reader page, period 4) and now uses rotation-aware gating |
 
@@ -248,6 +248,17 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   when kernelsu is not live, polling `/proc/modules` (skipped when already live);
   L4 rerun on boot `1246c0f5` with `fail_count=0`
   (`evidence/ksu_gate_L4_ksud_liveboot.log`, `docs/VALIDATION.zh.md` §10).
+- Clean-boot L3 (A5 whole page) late-load of KernelSU via channel A (ksud)
+  (boot `dd4f6ae5`, no root): perf 98937 gives `slide=0x1f71000000`
+  (`evidence/slide_98937_boot_dd4f6ae5_derive.txt`) → run 1 neighbour miss,
+  safe abort → run 2 hits `target_idx=2`, round32 OOB + whole-page self-map +
+  keys/enforcing=0 + uid 0 → `kallsyms`/`ko_patch` (PATCHED=240 MISSING=0) →
+  **channel A: ksud `late-load --allow-shell` loads kernelsu at 178.8–179.0 s
+  (Live, 311296 B)** → su `u:r:ksu:s0`, `Enforcing`, `tainted=4608`
+  (`evidence/ksu_gate_L3_cleanboot_lateload_state.log`, `docs/VALIDATION.zh.md`
+  §11); a live-boot retry on the same boot hit the OOB but failed slot
+  verification (`selfmap_slots_match_expected`, cause under investigation) and
+  repaired cleanly (`evidence/ksu_gate_L3_liveboot_retry.log`).
 
 ## Files
 

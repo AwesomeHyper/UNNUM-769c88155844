@@ -1,0 +1,84 @@
+# CVE-2026-769c L3 (A5 whole-page) clean-boot late-load of KernelSU via channel A (ksud)
+# boot_id: dd4f6ae5-c8c6-438b-8c8c-32dd459766bc (user-requested reboot; kernelsu not loaded at boot)
+# date: 2026-12-30 (CST)
+#
+# NOTE: the successful run's stdout log (ksu_gate_L3_cleanboot_2.log, written 03:58:33-03:58:45)
+# was overwritten at 03:58:54-03:59:03 by a second retry loop on the same boot (kernelsu already
+# Live), whose log is preserved as evidence/ksu_gate_L3_liveboot_retry.log (it failed the slot
+# verification and repaired cleanly).  This file records the successful clean-boot load using
+# the gate artifacts left on the device, the dmesg lines captured right after the load (before
+# the dmesg ring wrapped at ~212 s), and the post-load device state captured as root.
+#
+# Successful run command (first loop, 03:58:33):
+#   KSU_GATE=1 ./fullpage769c_ksu 0x1f71000000 3968 5 0xc7800000 32
+#   -> target_idx=2 hit, round32 OOB, self-map, keys patched, uid 0, gate tests,
+#      ksud late-load (channel A) at 178.8-179.0 s uptime, kernelsu Live.
+#
+# Slide derivation (perf 98937 probe, evidence/slide_98937_boot_dd4f6ae5_derive.txt):
+#   BEST slide=0x1f71000000 score=2  (unique; cross-checked by gate kallsyms _text below)
+
+=== gate artifacts (device /data/local/tmp/ksu_gate, stat) ===
+2026-12-30 03:58:40.545999933 +0800 23318170 /data/local/tmp/ksu_gate/kallsyms.txt
+2026-12-30 03:58:41.649999933 +0800 8414 /data/local/tmp/ksu_gate/syms.txt
+2026-12-30 03:58:41.665999933 +0800 146 /data/local/tmp/ksu_gate/ko_patch.log
+2026-12-30 03:58:41.665999933 +0800 550228 /data/local/tmp/ksu_gate/manager_patched.ko
+2026-12-30 01:08:59.949618007 +0800 549260 /data/local/tmp/ksu_gate/manager_raw.ko
+2026-12-30 01:08:59.949618007 +0800 550228 /data/local/tmp/ksu_gate/lko.ko
+2026-12-30 01:08:59.949618007 +0800 2560 /data/local/tmp/ksu_gate/t769c.ko
+
+--- ko_patch.log ---
+FLAVOR=? legacy_patch=0
+PATCHED=240 MISSING=0 VERMAGIC=6.18.21-android17-5-g5489049a8442-ab16881216-4k SMP preempt mod_unload modversions aarch64
+
+--- kallsyms key symbols (kallsyms.txt captured by the gate at 03:58:40 with kptr_restrict=0) ---
+ffffffdff1000000 T _text
+ffffffdff2a77000 D kimage_vaddr
+ffffffdff2a77008 D kimage_voffset
+ffffffdff3991888 B __SCK__lsm_static_call_capset_0
+ffffffdff39918a0 B __SCK__lsm_static_call_capset_1
+ffffffdff39918b8 B __SCK__lsm_static_call_capset_2
+ffffffdff3991900 B __SCK__lsm_static_call_capable_0
+ffffffdff3991918 B __SCK__lsm_static_call_capable_1
+ffffffdff3991930 B __SCK__lsm_static_call_capable_2
+ffffffdff3991948 B __SCK__lsm_static_call_capable_3
+ffffffdff399a630 B selinux_state
+
+=== dmesg excerpt captured right after the load (uptime 178.8-179.7 s; before ring wrap) ===
+[  178.817723] SELinux:  Context u:object_r:ksu_file:s0 is not valid (left unmapped).
+[  179.001431] type=1400 audit(...): avc:  denied  { read } for  comm="ksud" name="kmsg" ... permissive=1
+[  179.001582] type=1400 audit(...): avc:  denied  { open } for  comm="ksud" path="/dev/kmsg" ... permissive=1
+[  179.003871] [KERNEL_SECURITY_CHECK]: ko_name is [kernelsu].
+[  179.003875] [KERNEL_SECURITY_CHECK]: ko:[kernelsu.ko] hash not found, maybe unknown ko.
+[  179.003924] kernelsu: no extended symbol version for module_layout
+[  179.017666] KernelSU: shell is allowed at init!
+[  179.017668] KernelSU: KernelSU version: v2.2.3-b044a462@HEAD
+[  179.017993] KernelSU: sys_call_table=0xffffffdff23c0d58
+[  179.018028] KernelSU: sys_ni_syscall: 0xffffffdff143f468
+[  179.018030] KernelSU: ni_syscall 1: 18
+[  179.018031] KernelSU: patch syscall 18, 0xffffffdff143f468 -> 0xffffffdff6f78db0
+[  179.018155] KernelSU: dispatcher installed at slot 18
+[  179.018161] KernelSU: lsm_hook: init, tracked hooks=0
+[  179.018921] KernelSU: late load mode, skipping kprobe hooks
+[  179.018922] KernelSU: SELinux permissive or disabled, apply rules!
+[  179.069353] KernelSU: backup sepolicy success! latest_granting=1
+[  179.679519] init: Untracked process (pid: 30080 name: (ksud) ppid: 1 pgrp: 30079 state: Z) exited with status 0
+
+=== post-load device state (captured as root after tracefs restored) ===
+boot_id=dd4f6ae5-c8c6-438b-8c8c-32dd459766bc
+tainted=4608
+kernelsu 311296 2 - Live 0x0000000000000000 (O)
+su: uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+enforce=1
+kptr_restrict=2
+tracefs: buffer_size_kb=1410, tracing_on=0, error_log=0, no leftover synthetic events/triggers,
+no leftover fullpage/selfmap/b3_769c/lpe769c/kread processes, t769c not loaded.
+
+=== static_call key values read after load (99163 read primitive, 2026-12-30 ~04:05, live boot) ===
+0xffffffdff3991900 (__SCK__lsm_static_call_capable_0) = 0xffffffdff1227b6c, +8 = 0x1
+0xffffffdff3991918 (__SCK__lsm_static_call_capable_1) = 0xffffffdff124e554, +8 = 0x1
+0xffffffdff3991930 (__SCK__lsm_static_call_capable_2) = 0xffffffdff10b4964, +8 = 0x1
+0xffffffdff3991948 (__SCK__lsm_static_call_capable_3) = 0xffffffdff124d94c, +8 = 0x1
+0xffffffdff3991888 (__SCK__lsm_static_call_capset_0)  = 0xffffffdff131c5e4, +8 = 0x1
+0xffffffdff39918a0 (__SCK__lsm_static_call_capset_1)  = 0xffffffdff1934150, +8 = 0x1
+0xffffffdff39918b8 (__SCK__lsm_static_call_capset_2)  = 0xffffffdff16993b0, +8 = 0x1
+0xffffffdff399a630 (selinux_state+0x630, enforcing)    = 0x0100000101010101 (low byte 1)

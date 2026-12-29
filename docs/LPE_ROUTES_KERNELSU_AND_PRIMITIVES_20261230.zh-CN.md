@@ -39,7 +39,7 @@
 |---|---|---|---|---|
 | **L1** v11 经典 | P1 + 99163 + uhid leak | PTE[1..14]→PA_K/PA_S；round2→cred | G1+G2 | ✔ LPE 全链；KSU 段 ◐ |
 | **L2** A4 自映射 | P10 + 99163 + uhid leak | 自映射 512 PTE → keys/selinux/cred | G1/G2 | ✔（A4 + L2 全链；2026-12-30 干净 boot G1 直接加载 kernelsu） |
-| **L3** A5 整页 | P11(32 字段) + 99163 + uhid leak | 整页 512 PTE + 自映射 | G1/G2 | ◐（A5 ✔） |
+| **L3** A5 整页 | P11(32 字段) + 99163 + uhid leak | 整页 512 PTE + 自映射 | G1/G2 | ✔（A5 全链；2026-12-30 干净 boot 经通道 A（ksud）late-load 加载 kernelsu；live-boot 重试槽位异常待复核） |
 | **L4** B3 自包含（无 99163/无 perf） | P12 + P8(A1 oracle) + uhid leak | PTE[1..3] 直接映射 | G1 或 G3 | ✔（B3 全链 + ptrace；2026-12-30 干净 boot 完成 L4 自包含 late-load 加载 kernelsu） |
 | **L5** 769c + ptrace | P1/P10/P12 + keys/permissive + setresuid(0) | keys/enforcing + ptrace 注入 | G3 | ◐（注入 ✔） |
 | **L6** 769c + BPF 读 | keys/permissive 解锁 bpf → kprobe BPF 任意读 | cred 页映射写 | G2 | ○（bpf 解锁 ✔ 80775） |
@@ -246,7 +246,7 @@
 5. 恢复 keys/enforcing=1；自映射写 512 项 PTE_zero（PTE[10] 最后）→ mprotect → 读 0；清理。
 - 已验证 A4 run5（自映射/任意 PA 映射/修复/99163 回读/mprotect 全 PASS）。
 
-### L3 — A5 整页链（P11(32 字段) + 99163 + uhid leak；◐）
+### L3 — A5 整页链（P11(32 字段) + 99163 + uhid leak；✔ 2026-12-30 干净 boot 经通道 A late-load 加载 kernelsu）
 
 1. 同 L1 的 1–3；建 `ev32`；16 var（input_buf+128k）；round32（T=3808，L=272，S=4080）。
 2. 载荷：每块 q0=`0x00000000ffffffff`、q1..q15=PTE_zero；PTE[17]=PA_pte|PTE_FLAGS_N；PTE[44]/[300]=PA_uhid|PTE_FLAGS_N。
@@ -254,6 +254,14 @@
 4. 自映射写目标 PTE（PA_K/PA_S/cred）→ keys/enforcing=0 → 提权 → G1/G2 → `init_module` → 恢复。
 5. 自映射修复 PTE[0..511]=PTE_zero（PTE[17] 最后）；99163 回读 9 项；mprotect；清理。
 - 已验证 A5 run1（fail_count=0）。
+- 2026-12-30 干净 boot（`dd4f6ae5`，无 root）：perf 98937 取 `slide=0x1f71000000`；Run1 邻页未命中
+  安全中止；Run2 命中 `target_idx=2` → round32 OOB + 整页自映射 + keys/enforcing=0 + uid 0 →
+  `kallsyms`/`ko_patch`（PATCHED=240 MISSING=0）→ **通道 A：ksud `late-load --allow-shell` 在
+  178.8–179.0 s 加载 kernelsu（Live，311296 B）**；su `u:r:ksu:s0`、`Enforcing`、`tainted=4608`
+  （`evidence/ksu_gate_L3_cleanboot_lateload_state.log`，`docs/VALIDATION.zh.md` §11）。同 boot 的
+  live-boot 重试（kernelsu 已 Live）命中 OOB 但门控 7 槽读出异常值（`selfmap_slots_match_expected`
+  FAIL，原因待复核：疑似 PTE[16]/PTE[256] 原值 `0xffffffff` 为“有效”描述符致陈旧 TLB），跳过提权并
+  修复干净退出（`evidence/ksu_gate_L3_liveboot_retry.log`）。
 
 ### L4 — B3 自包含链（P12 + P8(A1 oracle) + uhid leak；无 99163/无 perf；◐→✔ 到 ptrace）
 
@@ -368,7 +376,7 @@
 | L9 | 同 L1 | 同 | uhid | 无（TOCTOU 自身+修复） | 特殊 PTE[0] | 否 | 否 | 否 | 需 | 可选 |
 | L10 | 99163 | 99163 | uhid | 99163 | 物理 R/W | 是 | 否 | 否 | 需 | 否 |
 
-**选型**：最小依赖 → **L4（G1；2026-12-30 干净 boot 已实测自包含 late-load 加载 kernelsu）**；最快最干净 → **L2**（单轮 OOB 自映射 + 页内修复；2026-12-30 已在干净 boot 完成 G1 直接 `init_module(manager_patched.ko)` 加载 kernelsu 实测）；full caps 持久进程 → L1 round2 / L5 / L6；64 字段两页 → L8；App 域 → 143222+53362 参考链。
+**选型**：最小依赖 → **L4（G1；2026-12-30 干净 boot 已实测自包含 late-load 加载 kernelsu）**；最快最干净 → **L2**（单轮 OOB 自映射 + 页内修复；2026-12-30 已在干净 boot 完成 G1 直接 `init_module(manager_patched.ko)` 加载 kernelsu 实测）；**L3** 已在干净 boot 经通道 A（ksud）late-load 实测加载 kernelsu；full caps 持久进程 → L1 round2 / L5 / L6；64 字段两页 → L8；App 域 → 143222+53362 参考链。
 
 **G1 下 kptr_restrict/kallsyms 细则**：`kptr_restrict` 为 0644 root:root + `proc_dointvec_minmax_sysadmin`（capable(CAP_SYS_ADMIN)）；写 0 或 1 在 G1 旁路下均放行（DAC 经 CAP_DAC_OVERRIDE 旁路）；`kallsyms_show_value()`：`kptr_restrict=0` → `kallsyms_for_perf()`（`sysctl_perf_event_paranoid=-1 ≤ 1` 为真）；`=1` → `security_capable(cred,&init_user_ns,CAP_SYSLOG)` 旁路为 0 → 真；`=2` → 恒 false。
 

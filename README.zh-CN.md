@@ -35,7 +35,7 @@ victim）亦已真机通过；2026-12-30 补充了原语扩展 P1–P15、LPE �
 | 原语 | 确定性跨页越界写，内容为受控 128B；目标页 = 重占的 PTE 页（缩容后页表喷射） |
 | 链 | round1 15 个 PTE → LSM `static_call` keys + `selinux_state.enforcing=0` → `capset` + `setresuid(0)` → uid 0 + permissive → 恢复 keys → 任务链表反查 → 99163 字符串读 cred → pre-round2 TLB flush → round2 映射 cred 页 → 写 gid=0 + caps `0x1ffffffffff` → 修复轮（零页 PTE）→ 回读确认 → 清理；新 boot 2/2（`fail_count=0`） |
 | B3 自包含链 | 无 99163：uhid kmalloc 泄漏 → A1 `trace_pipe` 邻页 oracle（轮转感知）→ 单轮 OOB（PTE[1]=uhid 页 2、PTE[2]=keys、PTE[3]=selinux）→ 扫 keys 得 slide → `capset`+`setresuid(0)` → ptrace 注入根 victim（`b3_victim`→`b3_child`）→ 修复轮 + oracle 复核；2026-12-30 2/2（`fail_count=0`） |
-| KernelSU 门控 | L1（v11）/L2（A4 自映射）/L3（A5 整页）/L4（B3）全部 PASS：`kptr_restrict` 2→0→kallsyms 复制→恢复 2、`ko_patch`（MISSING=0）、**通道 A：由 ksud（`/data/adb/ksud` 或管理器 `libksud.so`）执行 `late-load --allow-shell --kmi android17-6.18-kg5` 加载 kernelsu（轮询 `/proc/modules`；已 Live 跳过）**、通道 B 兼容核对 `init_module(manager_patched/lko)=EEXIST`、`init_module(t769c)=0`+`delete_module=0`、`/proc/iomem`、pagemap PFN、`bpf(BPF_MAP_CREATE)`；2026-12-30 干净 boot（`a77c1638`，无 root）经 L2 + perf 98937 slide 完成 G1 加载 kernelsu；L4 干净 boot（`1246c0f5`）late-load 后，门控改为通道 A 并在 Live boot 复跑 `fail_count=0` |
+| KernelSU 门控 | L1（v11）/L2（A4 自映射）/L3（A5 整页）/L4（B3）全部 PASS：`kptr_restrict` 2→0→kallsyms 复制→恢复 2、`ko_patch`（MISSING=0）、**通道 A：由 ksud（`/data/adb/ksud` 或管理器 `libksud.so`）执行 `late-load --allow-shell --kmi android17-6.18-kg5` 加载 kernelsu（轮询 `/proc/modules`；已 Live 跳过）**、通道 B 兼容核对 `init_module(manager_patched/lko)=EEXIST`、`init_module(t769c)=0`+`delete_module=0`、`/proc/iomem`、pagemap PFN、`bpf(BPF_MAP_CREATE)`；2026-12-30 干净 boot（`a77c1638`，无 root）经 L2 + perf 98937 slide 完成 G1 加载 kernelsu；L4 干净 boot（`1246c0f5`）late-load 后，门控改为通道 A 并在 Live boot 复跑 `fail_count=0`；L3 干净 boot（`dd4f6ae5`，无 root）经通道 A 由 ksud `late-load --allow-shell` 成功加载 kernelsu（Live） |
 | 用途 | U1 KASLR slide + pa_base；U2 跨页越界写进本进程 PTE 页；U3 Shell 域 LPE 链（uid 0 + 全 caps）；U4 KernelSU 加载（L1–L10 路线、G1/G2/G3 权限门、ko_patch/init_module/管理器组件 late-load）；见 `docs/DESIGN.zh.md`、`docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md` |
 | 限制 | 常量针对 `g5489049a8442`；需 tracefs 0666 文件 + `/dev/uhid`（Shell 域；App Enforcing 不可达）；slide/pa_base 运行时推导；邻页 PTE 页所有权双签名校验；退出前必须修复轮；B3 依赖 `trace_pipe` 轮转模型（3 ring 页 + 1 reader 页，周期 4），已改为轮转感知门控 |
 
@@ -200,6 +200,14 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   `/data/adb/ksud`（或管理器 `libksud.so`）`late-load --allow-shell --kmi android17-6.18-kg5`，
   轮询 `/proc/modules` 确认 Live（已 Live 跳过）；boot `1246c0f5` 上 L4 复跑 `fail_count=0`
   （`evidence/ksu_gate_L4_ksud_liveboot.log`，`docs/VALIDATION.zh.md` §10）。
+- 干净 boot L3（A5 整页）经通道 A（ksud）late-load 加载 KernelSU（boot `dd4f6ae5`，无 root）：
+  perf 98937 取 `slide=0x1f71000000`（`evidence/slide_98937_boot_dd4f6ae5_derive.txt`）→ Run1 邻页
+  未命中安全中止 → Run2 命中 `target_idx=2`，round32 OOB + 整页自映射 + keys/enforcing=0 + uid 0 →
+  `kallsyms`/`ko_patch`（PATCHED=240 MISSING=0）→ **通道 A：ksud `late-load --allow-shell` 在
+  178.8–179.0 s 加载 kernelsu（Live，311296 B）** → su `u:r:ksu:s0`、`Enforcing`、`tainted=4608`
+  （`evidence/ksu_gate_L3_cleanboot_lateload_state.log`，`docs/VALIDATION.zh.md` §11）；同 boot 的
+  live-boot 重试命中 OOB 但槽位校验异常（`selfmap_slots_match_expected`，原因待复核），随后修复
+  干净退出（`evidence/ksu_gate_L3_liveboot_retry.log`）。
 
 ## 文件
 
