@@ -6,10 +6,11 @@
  *   2. 由 kallsyms 生成 syms.txt（link = runtime - slide），核对已知 link 地址
  *   3. ko_patch_new manager_raw.ko -> manager_patched.ko（PATCHED/MISSING=0，
  *      vermagic 精确、无 UND 符号）
- *   4. init_module(manager_patched.ko, "allow_shell=1") -> 干净 boot 预期 0（真正加载
- *      kernelsu）；已 Live 预期 -EEXIST
- *      init_module(lko.ko, "allow_shell=1") -> 预期 -EEXIST（未修补版在干净 boot 上
- *      会 ENOEXEC，不作加载门）
+ *   4. 通道 A（ksud 负责 late-load）：kernelsu 未 Live 时 exec ksud/libksud.so
+ *      `late-load --allow-shell --kmi android17-6.18-kg5 [--package-name <pkg>]`，
+ *      轮询 /proc/modules 确认 kernelsu Live；已 Live 时跳过
+ *      通道 B 兼容核对：kernelsu 已 Live 后 init_module(manager_patched.ko, "allow_shell=1")
+ *      与 init_module(lko.ko, "allow_shell=1") 均预期 -EEXIST
  *   5. init_module(t769c.ko, "") -> 预期 0（真实 LOADED）-> /proc/modules Live
  *      delete_module("t769c", O_NONBLOCK) -> 预期 0
  *   6. 辅助原语核对：/proc/iomem 真实地址、/proc/self/pagemap PFN、
@@ -28,6 +29,7 @@
 #include <sys/syscall.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <dirent.h>
 #include <unistd.h>
 
 #ifndef __NR_init_module
@@ -189,6 +191,97 @@ static long kg_init_file(const char *path, const char *args, int *err_out) {
     munmap(buf, (size_t)st.st_size);
     *err_out = e;
     return rc;
+}
+
+/* Scan /data/app/<lvl1>/<pkg>-<hash>/lib/arm64{,-v8a}/libksud.so for the
+ * manager userland component; derive package name (strip "-<hash>"). */
+static int kg_scan_app_libksud(char *exe, size_t execap, char *pkg, size_t pkgcap) {
+    DIR *d = opendir("/data/app");
+    if (!d) return -1;
+    int found = -1;
+    struct dirent *de;
+    while ((de = readdir(d)) != NULL && found != 0) {
+        if (de->d_name[0] == '.') continue;
+        char lvl1[512];
+        snprintf(lvl1, sizeof(lvl1), "/data/app/%s", de->d_name);
+        DIR *d2 = opendir(lvl1);
+        if (!d2) continue;
+        struct dirent *de2;
+        while ((de2 = readdir(d2)) != NULL) {
+            if (de2->d_name[0] == '.') continue;
+            char cand[768];
+            snprintf(cand, sizeof(cand), "%s/%s/lib/arm64/libksud.so", lvl1, de2->d_name);
+            if (access(cand, X_OK) != 0)
+                snprintf(cand, sizeof(cand), "%s/%s/lib/arm64-v8a/libksud.so", lvl1, de2->d_name);
+            if (access(cand, X_OK) == 0) {
+                if (exe && execap) snprintf(exe, execap, "%s", cand);
+                if (pkg && pkgcap) {
+                    char nm[256];
+                    snprintf(nm, sizeof(nm), "%s", de2->d_name);
+                    char *dash = strrchr(nm, '-');
+                    if (dash) *dash = 0;
+                    snprintf(pkg, pkgcap, "%s", nm);
+                }
+                found = 0;
+                break;
+            }
+        }
+        closedir(d2);
+    }
+    closedir(d);
+    return found;
+}
+
+static int kg_wait_module_live(const char *name, int polls) {
+    for (int i = 0; i < polls; i++) {
+        if (kg_module_state(name, NULL, 0) == 1) return i;
+        usleep(50000);
+    }
+    return -1;
+}
+
+/* Channel A: let ksud handle the late-load (/data/adb/ksud if present, else
+ * the manager's libksud.so). ksud reads /proc/kallsyms (kptr_restrict=1,
+ * CAP_SYSLOG via the patched LSM capable static calls), resolves and loads its
+ * embedded kernelsu.ko with allow_shell=1, installs userspace tools. The outer
+ * process may exit before its worker finishes, so poll /proc/modules. */
+static int kg_ksud_late_load(void) {
+    char exe[800], pkg[256];
+    exe[0] = 0; pkg[0] = 0;
+    (void)kg_scan_app_libksud(NULL, 0, pkg, sizeof(pkg));
+    static const char *fixed[] = { "/data/adb/ksud", "/data/adb/ksu/bin/ksud" };
+    for (size_t i = 0; i < sizeof(fixed) / sizeof(fixed[0]); i++) {
+        if (access(fixed[i], X_OK) == 0) { snprintf(exe, sizeof(exe), "%s", fixed[i]); break; }
+    }
+    if (!exe[0] && kg_scan_app_libksud(exe, sizeof(exe), pkg, sizeof(pkg)) != 0) {
+        logmsg("KSUGATE ksud not found (/data/adb/ksud or /data/app/*/*/lib/arm64/libksud.so)");
+        return -1;
+    }
+    logmsg("KSUGATE ksud late-load: exe=%s pkg=%s", exe, pkg[0] ? pkg : "(default)");
+    pid_t pid = fork();
+    if (pid == 0) {
+        int lf = open("/dev/null", O_WRONLY);
+        if (lf >= 0) { dup2(lf, 1); dup2(lf, 2); close(lf); }
+        if (pkg[0])
+            execl(exe, "ksud", "late-load", "--allow-shell", "--kmi", "android17-6.18-kg5",
+                  "--package-name", pkg, (char *)NULL);
+        else
+            execl(exe, "ksud", "late-load", "--allow-shell", "--kmi", "android17-6.18-kg5",
+                  (char *)NULL);
+        _exit(127);
+    }
+    if (pid < 0) { logmsg("KSUGATE ksud fork failed errno=%d", errno); return -1; }
+    int wi = kg_wait_module_live("kernelsu", 80);
+    int st = 0;
+    pid_t w = waitpid(pid, &st, WNOHANG);
+    for (int i = 0; i < 25; i++) {
+        int st2;
+        if (waitpid(-1, &st2, WNOHANG) <= 0) break;
+        usleep(20000);
+    }
+    logmsg("KSUGATE ksud late-load: live_poll=%d waitpid=%d exit=%d",
+           wi, (int)w, (w == pid && WIFEXITED(st)) ? WEXITSTATUS(st) : -1);
+    return (wi >= 0) ? 0 : -1;
 }
 
 static int kg_count_und(const unsigned char *d, size_t len) {
@@ -487,11 +580,26 @@ static int ksu_gate_tests(uint64_t slide, const char *tag) {
         free(ob);
     }
 
-    /* ---- 4. init_module(manager_patched.ko) & init_module(lko.ko) ----
-     * 干净 boot 时先加载按本 boot kallsyms/slide 修补的 manager_patched.ko（rc=0，真正加载
-     * kernelsu，allow_shell=1）；kernelsu 已 Live 的 boot 返回 EEXIST。随后 lko.ko 预期
-     * EEXIST（未修补版在干净 boot 上会 ENOEXEC，不能作为加载门）。 */
+    /* ---- 4. 通道 A：由 ksud 负责 late-load 加载 kernelsu.ko ----
+     * kernelsu 未 Live 时 exec ksud（/data/adb/ksud 或管理器 libksud.so）
+     * `late-load --allow-shell --kmi android17-6.18-kg5 [--package-name <pkg>]`，由 ksud
+     * 读 kallsyms、重定位并 init_module(ko,"allow_shell=1")、安装用户态组件；轮询
+     * /proc/modules 确认 kernelsu Live。已 Live 的 boot 跳过。
+     * 通道 B 兼容核对：kernelsu 已 Live 后 init_module(manager_patched.ko/lko.ko) 预期 EEXIST。 */
     {
+        char ml0[256] = {0};
+        int st0 = kg_module_state("kernelsu", ml0, sizeof(ml0));
+        if (st0 == 1) {
+            logmsg("KSUGATE kernelsu already live before late-load [%s] (skip ksud late-load)", ml0);
+            kg_check(1, "ksud_late_load_live");
+        } else {
+            int krc = kg_ksud_late_load();
+            char ml1[256] = {0};
+            int st1 = kg_module_state("kernelsu", ml1, sizeof(ml1));
+            logmsg("KSUGATE ksud late-load rc=%d kernelsu_live=%d [%s]", krc, st1 == 1, ml1);
+            kg_check(krc == 0 && st1 == 1, "ksud_late_load_live");
+        }
+
         int e2 = 0;
         long rc2 = kg_init_file(p_out, "allow_shell=1", &e2);
         char ml2[256] = {0};

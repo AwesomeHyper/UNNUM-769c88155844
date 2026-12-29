@@ -188,7 +188,7 @@
 
 ### 2.1 两条加载通道
 
-**通道 A：管理器用户态组件 late-load（参考 53362/80778 已验证）**
+**通道 A：管理器用户态组件 late-load（参考 53362/80778 已验证；`tools/ksu_gate.inc` 已实现：kernelsu 未 Live 时 exec `/data/adb/ksud` 或管理器 `libksud.so` 执行 `late-load --allow-shell --kmi android17-6.18-kg5 [--package-name <pkg>]`，轮询 `/proc/modules` 确认 Live；已 Live 跳过）**
 1. 权限门已开（G1/G2/G3 之一）+ permissive（enforcing=0）窗口。
 2. kallsyms 视图：kptr_restrict 写 0 或 1（文件 0644 root:root + `proc_dointvec_minmax_sysadmin`：G1 下 CAP_DAC_OVERRIDE 与 CAP_SYS_ADMIN 均旁路；G2：uid 0+CAP_SYS_ADMIN；G3：root 子进程）→ 复制 `/proc/kallsyms`（`kptr_restrict=0` 走 `kallsyms_for_perf()`（`perf_event_paranoid=-1` 真）；`=1` 走 CAP_SYSLOG 旁路；`=2` 恒 false）→ 恢复 2；可选 bind 副本+哑文件（`1\n`）到 `/proc/kallsyms`、`/proc/sys/kernel/kptr_restrict`。
 3. `execve` 管理器用户态组件 `late-load --allow-shell --kmi android17-6.18-kg5`；其解压内嵌 `android17-6.18-kg5_kernelsu.ko`、按 kallsyms 重定位、`init_module(ko,"allow_shell=1")`；dmesg：`KernelSU: shell is allowed at init!`、`late load mode, skipping kprobe hooks`、`Permissive SELinux, enforcing`；并安装用户态工具。

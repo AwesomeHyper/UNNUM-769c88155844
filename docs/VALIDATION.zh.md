@@ -210,3 +210,34 @@ uhid kmalloc 泄漏 + 单轮 OOB + keys 扫描 + 修复轮 + oracle 复核），
 ```
 93e64d55165467a9e284042005c01ea33d6c2c5bc949aaf88f1076579448e5bb  evidence/ksu_gate_L4_cleanboot_lateload.log
 ```
+
+
+## 10. 门控改为通道 A（ksud 负责 late-load）与 L4 复跑（2026-12-30，boot `1246c0f5-9c49-4497-95f4-1fb053a5a708`，kernelsu 已 Live）
+
+- 修改 `tools/ksu_gate.inc`：新增通道 A——当 kernelsu 未 Live 时，由门控 exec
+  `/data/adb/ksud`（或管理器 `libksud.so`，从 `/data/app/*/*/lib/arm64{,-v8a}/libksud.so`
+  发现并推导包名）执行 `late-load --allow-shell --kmi android17-6.18-kg5 [--package-name <pkg>]`，
+  由 ksud 读 kallsyms、重定位并 `init_module(ko,"allow_shell=1")`、安装用户态组件；轮询
+  `/proc/modules` 确认 kernelsu Live。已 Live 时跳过 ksud late-load。通道 B 的
+  `init_module(manager_patched.ko/lko.ko)` 保留为 Live 后的 EEXIST 兼容核对。
+- 复跑（`evidence/ksu_gate_L4_ksud_liveboot.log`，L4 = B3 自包含，无 99163）：
+  oracle probe 1 HIT `c32f14ca` → round1 target=1 `70/8136 → 71/8156` → keys PTE[2] 找到 region
+  `cpu=6 idx=393 base=0x6709200000`（`slide=0x2a3da00000`）→ worker.func 交叉校验 → keys 校验 →
+  capset+setresuid(0) uid 0 → KSU 门：`kernelsu already live ... (skip ksud late-load)`、
+  `init_module(manager_patched)` EEXIST、`init_module(lko)` EEXIST、`init_module(t769c)` rc=0 +
+  `delete_module` rc=0、iomem/pagemap/bpf map PASS、`KSUGATE[L4] done fail=0` → keys 恢复、
+  `enforcing=1` → 修复轮 `70/8136 → 71/8156` → mprotect 读 0 → phase12 复核 `c32f14ca` →
+  `RESULT fail_count=0`。
+- 说明：此前 ksud unload 尝试导致用户态软重启（boot_id/uptime 连续，kernelsu 模块仍在内核中
+  Live），按约束不再尝试 unload；因此本次复跑走「已 Live 跳过 ksud late-load」分支，ksud 实际
+  负责加载的分支需在 kernelsu 未加载的干净 boot（完整重启后）触发验证。
+- 设备状态：boot `1246c0f5` 未变；`kernelsu Live`；`Enforcing`；`tainted=4608`；
+  `tracing_on=0`；`buffer_size_kb=1410`；`error_log` 0；`synthetic_events` 仅厂商 2 项；
+  `rss_stat/trigger` 空；无残留进程。
+
+新增证据/工具哈希：
+
+```
+3d10f82f5f398eeaaf4bf7cc5cd477e32b0db22fc7fb38da2cd6f27403b080a7  evidence/ksu_gate_L4_ksud_liveboot.log
+7db2102547804e8de92b88ef98a5a9985c1fd0b013441c0b954bcc30f0474891  tools/ksu_gate.inc
+```
