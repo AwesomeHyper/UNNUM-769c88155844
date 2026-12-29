@@ -38,7 +38,7 @@
 | 路线 | 组合（769c 原语 + 辅助） | 写目标 | 权限门 | 状态 |
 |---|---|---|---|---|
 | **L1** v11 经典 | P1 + 99163 + uhid leak | PTE[1..14]→PA_K/PA_S；round2→cred | G1+G2 | ✔ LPE 全链；KSU 段 ◐ |
-| **L2** A4 自映射 | P10 + 99163 + uhid leak | 自映射 512 PTE → keys/selinux/cred | G1/G2 | ◐（A4 ✔） |
+| **L2** A4 自映射 | P10 + 99163 + uhid leak | 自映射 512 PTE → keys/selinux/cred | G1/G2 | ✔（A4 + L2 全链；2026-12-30 干净 boot G1 直接加载 kernelsu） |
 | **L3** A5 整页 | P11(32 字段) + 99163 + uhid leak | 整页 512 PTE + 自映射 | G1/G2 | ◐（A5 ✔） |
 | **L4** B3 自包含（无 99163/无 perf） | P12 + P8(A1 oracle) + uhid leak | PTE[1..3] 直接映射 | G1 或 G3 | ◐（到 ptrace 全 caps ✔） |
 | **L5** 769c + ptrace | P1/P10/P12 + keys/permissive + setresuid(0) | keys/enforcing + ptrace 注入 | G3 | ◐（注入 ✔） |
@@ -203,7 +203,7 @@
   4. **代码/参数修补（允许）**：`allow_shell=1` 由 `init_module` 参数传入；不改 `track_throne`（改 init_cred 会脱离 ksu 域）、不 NOP `setenforce`；`ko_patch` 的 `TRACK_THRONE`/`NOENFORCE` 默认关闭；可按需修补模块版本串/功能开关/检查。
   5. **签名**：`MODULE_SIG_FORCE` 未开 → 修改/无签名 ko 可加载（taint）；`MODULE_SIG_PROTECT` 名单不含 kernelsu；`MODULE_COMPRESS` 未开 → 保持未压缩 ELF。
 - 加载：预读 `out.ko` → `syscall(SYS_init_module=105, ko, len, "allow_shell=1")`；`rc=0` LOADED；`errno=17 EEXIST`（已 Live）亦证门通过；`errno=8 ENOEXEC` 权限门已过但镜像问题；`EPERM/EACCES` 门未开。
-- 验证：`/proc/modules` `kernelsu ... Live`；root dmesg。
+- 验证：`/proc/modules` `kernelsu ... Live`；root dmesg。干净 boot 上先加载按本 boot kallsyms/slide 修补的 `manager_patched.ko`（rc=0），再测 `lko.ko`（预期 EEXIST；未修补版在干净 boot 上 ENOEXEC，不作加载门）。
 
 ### 2.2 门与加载组合
 
@@ -368,7 +368,7 @@
 | L9 | 同 L1 | 同 | uhid | 无（TOCTOU 自身+修复） | 特殊 PTE[0] | 否 | 否 | 否 | 需 | 可选 |
 | L10 | 99163 | 99163 | uhid | 99163 | 物理 R/W | 是 | 否 | 否 | 需 | 否 |
 
-**选型**：最小依赖 → **L4（G1）**；最快 → L1/L2/L3；full caps 持久进程 → L1 round2 / L5 / L6；64 字段两页 → L8；App 域 → 143222+53362 参考链。
+**选型**：最小依赖 → **L4（G1）**；最快最干净 → **L2**（单轮 OOB 自映射 + 页内修复；2026-12-30 已在干净 boot 完成 G1 直接 `init_module(manager_patched.ko)` 加载 kernelsu 实测）；full caps 持久进程 → L1 round2 / L5 / L6；64 字段两页 → L8；App 域 → 143222+53362 参考链。
 
 **G1 下 kptr_restrict/kallsyms 细则**：`kptr_restrict` 为 0644 root:root + `proc_dointvec_minmax_sysadmin`（capable(CAP_SYS_ADMIN)）；写 0 或 1 在 G1 旁路下均放行（DAC 经 CAP_DAC_OVERRIDE 旁路）；`kallsyms_show_value()`：`kptr_restrict=0` → `kallsyms_for_perf()`（`sysctl_perf_event_paranoid=-1 ≤ 1` 为真）；`=1` → `security_capable(cred,&init_user_ns,CAP_SYSLOG)` 旁路为 0 → 真；`=2` → 恒 false。
 

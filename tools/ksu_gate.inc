@@ -6,8 +6,10 @@
  *   2. 由 kallsyms 生成 syms.txt（link = runtime - slide），核对已知 link 地址
  *   3. ko_patch_new manager_raw.ko -> manager_patched.ko（PATCHED/MISSING=0，
  *      vermagic 精确、无 UND 符号）
- *   4. init_module(lko.ko, "allow_shell=1") -> 预期 -EEXIST（kernelsu 已 Live）
- *      init_module(manager_patched.ko, "allow_shell=1") -> 预期 -EEXIST
+ *   4. init_module(manager_patched.ko, "allow_shell=1") -> 干净 boot 预期 0（真正加载
+ *      kernelsu）；已 Live 预期 -EEXIST
+ *      init_module(lko.ko, "allow_shell=1") -> 预期 -EEXIST（未修补版在干净 boot 上
+ *      会 ENOEXEC，不作加载门）
  *   5. init_module(t769c.ko, "") -> 预期 0（真实 LOADED）-> /proc/modules Live
  *      delete_module("t769c", O_NONBLOCK) -> 预期 0
  *   6. 辅助原语核对：/proc/iomem 真实地址、/proc/self/pagemap PFN、
@@ -485,8 +487,20 @@ static int ksu_gate_tests(uint64_t slide, const char *tag) {
         free(ob);
     }
 
-    /* ---- 4. init_module(lko.ko) & init_module(manager_patched.ko) ---- */
+    /* ---- 4. init_module(manager_patched.ko) & init_module(lko.ko) ----
+     * 干净 boot 时先加载按本 boot kallsyms/slide 修补的 manager_patched.ko（rc=0，真正加载
+     * kernelsu，allow_shell=1）；kernelsu 已 Live 的 boot 返回 EEXIST。随后 lko.ko 预期
+     * EEXIST（未修补版在干净 boot 上会 ENOEXEC，不能作为加载门）。 */
     {
+        int e2 = 0;
+        long rc2 = kg_init_file(p_out, "allow_shell=1", &e2);
+        char ml2[256] = {0};
+        int st2 = kg_module_state("kernelsu", ml2, sizeof(ml2));
+        logmsg("KSUGATE init_module(manager_patched) rc=%ld errno=%d (%s) kernelsu_live=%d [%s]",
+               rc2, e2, strerror(e2), st2 == 1, ml2);
+        kg_check((rc2 == -1 && e2 == EEXIST) || rc2 == 0, "init_manager_patched_gate");
+        kg_check(st2 == 1, "kernelsu_live");
+
         int e1 = 0;
         long rc1 = kg_init_file(p_lko, "allow_shell=1", &e1);
         char ml[256] = {0};
@@ -494,16 +508,7 @@ static int ksu_gate_tests(uint64_t slide, const char *tag) {
         logmsg("KSUGATE init_module(lko) rc=%ld errno=%d (%s) kernelsu_live=%d [%s]",
                rc1, e1, strerror(e1), st1 == 1, ml);
         kg_check((rc1 == -1 && e1 == EEXIST) || rc1 == 0, "init_lko_gate");
-        kg_check(st1 == 1, "kernelsu_live");
-
-        int e2 = 0;
-        long rc2 = kg_init_file(p_out, "allow_shell=1", &e2);
-        char ml2[256] = {0};
-        int st2 = kg_module_state("kernelsu", ml2, sizeof(ml2));
-        logmsg("KSUGATE init_module(manager_patched) rc=%ld errno=%d (%s) kernelsu_live=%d",
-               rc2, e2, strerror(e2), st2 == 1);
-        kg_check((rc2 == -1 && e2 == EEXIST) || rc2 == 0, "init_manager_patched_gate");
-        kg_check(st2 == 1, "kernelsu_live_after");
+        kg_check(st1 == 1, "kernelsu_live_after");
     }
 
     /* ---- 5. init_module(t769c.ko) -> LOADED -> delete_module ---- */

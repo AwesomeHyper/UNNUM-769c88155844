@@ -135,3 +135,47 @@ db52aa3853797df0fbf77979cfca66d2be2502d2a61b3c24180d2833f1909b53  tools/b3_child
 c16b7e42b3f1eaf122bd029df232c4d409c7a67e5f669d94d85cda6a84ca8e44  tools/oracle_rot.c
 ddb543dfadef882c1105809ece3f71925ab6334a1c4a616f0f97102cc74a1dd4  docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md
 ```
+
+
+## 8. 干净 boot 全链路 KernelSU 加载（2026-12-30，boot `a77c1638-392e-4a00-b970-b626a4203fa9`）
+
+设备经用户主动重启（`ro.boot.bootreason=reboot,userrequested`，非 panic）进入干净 boot：kernelsu 未加载、
+无 su/root。选用**最快最干净**的 L2（A4 自映射，`tools/selfmap769c.c`）链路完成一次全链路测试：
+
+1. **slide**：Shell 域 perf 98937 探针（`perf_slide_probe_98937`，exclude_kernel=1，2 s 6002 条）+
+   `derive_slide.py` 对 `device/pyb110-g5489049/ksyms.txt` 推导：唯一最优 `slide=0x15ac000000`（score=2：
+   `el0t_64_sync+0x1c4`→BL `el0t_64_sync_handler`、`el0t_64_sync_handler+0x84`→BL `el0_svc`；
+   第 3 个地址 `local_daif_restore+0xc` 为 PMI 落点 `ret`），见 `evidence/slide_98937_boot_a77c1638_derive.txt`。
+   `pa_base=0xc7800000`（工具内经 99163 读 `kimage_vaddr/kimage_voffset` 复核 `slide_matches`/`pa_base_matches`）。
+2. **准备**：tracefs 文件 0666，Shell 直接写 `buffer_size_kb=16387`（无需 root）。
+3. **L2 + KSU_GATE=1**（`selfmap769c_ksu 0x15ac000000 3968 5 0xc7800000 32`）：
+   - `spray_b=8` 首轮 3 个 ring 页邻页均未命中 → 安全中止（无 OOB）；`spray_b=32` 命中
+     `target_idx=0`（`P=1 Q=0 N1=0`，`bp[0] page pfn=0x81d4a`，邻页 `q0=q1=0x1600000ca142fc3`）。
+   - 单轮 OOB 自映射：`PTE[10]=PA_pte|PTE_FLAGS_N`，扫描找到 region `cpu=6 idx=774 base=0x6a2fc00000`；
+     自映射校验 PTE[0..15] 通过；任意 PA 映射测试（uhid+0x48、ring 物理 4092）通过。
+   - keys 旁路 + `enforcing=0` + `capset` + `setresuid(0)` → uid 0；`kptr_restrict` 2→0→kallsyms 复制
+     （240 UND 符号）→恢复 2；`ko_patch` PATCHED=240 MISSING=0；**`init_module(manager_patched.ko,
+     "allow_shell=1") rc=0` → kernelsu 真正加载（Live，266240 B）**；`init_module(t769c)` rc=0、
+     `delete_module` rc=0；iomem/pagemap/bpf map PASS；keys 恢复、`enforcing=1`；自映射修复写 512 项
+     PTE_zero（PTE[10] 最后）、99163 回读全 `PTE_zero`、mprotect 后读 0；`error_log` 截断为 0。
+   - 该次（`evidence/ksu_gate_L2_cleanboot_load.log`）门控脚本先测未修补的 `lko.ko`（干净 boot 上
+     `ENOEXEC`）导致 `init_lko_gate`/`kernelsu_live` 两项 CHECK FAIL（fail=2）；KernelSU 实际由
+     `manager_patched.ko` 加载成功（`kernelsu_live=1`）。
+4. **门控顺序修复**：`tools/ksu_gate.inc` 改为先 `init_module(manager_patched.ko)`（干净 boot rc=0 /
+   已 Live EEXIST，随后 `kernelsu_live` 必须为 1），再 `init_module(lko.ko)`（预期 EEXIST）；重建
+   `selfmap769c_ksu`/`lpe769c_ksu`/`fullpage769c_ksu`/`b3_769c_ksu`。
+5. **复跑**（同一 boot，kernelsu 已 Live）：首轮邻页未命中安全中止，第二次 `target_idx=0` 命中；全链路
+   `fail_count=0`，门控全部 PASS（manager_patched EEXIST、lko EEXIST、t769c 装载/删除、iomem、pagemap、
+   bpf map），见 `evidence/ksu_gate_L2_liveboot_rerun.log`。
+6. **设备状态**：`kernelsu Live`（su 可用：`uid=0`，`u:r:ksu:s0`）；`Enforcing`；`tainted=4608` 不变；
+   boot_id 不变（无重启）；`tracing_on=0`；`buffer_size_kb` 恢复 1410；`error_log` 0；`synthetic_events`
+   仅厂商 2 项；`rss_stat/trigger` 空；无残留进程。
+
+新增证据/工具哈希（2026-12-30 干净 boot 轮）：
+
+```
+f97e81359142581f2cb83b0440e8f2ef2d9ef66f1c7dba1c338748a583825ab2  evidence/ksu_gate_L2_cleanboot_load.log
+16fd8f13c5c146285f9fceccf53836ea3e9b567fa34559ea5a27a6fd5f975e5b  evidence/ksu_gate_L2_liveboot_rerun.log
+9a5e51bd4caf3563e6163792bb9d5bb685962ff6c71cb0eaab54151941c476a9  evidence/slide_98937_boot_a77c1638_derive.txt
+c8674b4700b05c810c5afc63f88d673e3dfc654a15f763ee460b6d21d374b746  tools/ksu_gate.inc
+```
