@@ -81,3 +81,54 @@ dccbe36c1a2162de7e3628b326fd8536f6bb724d62687622d609d70ef307bfa1  tools/lpe769c.
 25850041db856bd3d23de9febc7e86e8081ac8e353c966fe9410e735096f4e13  device/pyb110-g5489049/config
 78771f06d73b3d79f781a219d1e166c23ea7ea75da44e1aa16c211bdaee70ab7  device/pyb110-g5489049/ksyms.txt
 ```
+
+
+## 6. KernelSU 门控测试 L1–L4（2026-12-30）
+
+在 uid 0 之后运行门控（`tools/ksu_gate.inc`）：`kptr_restrict` 2→0→复制 `/proc/kallsyms`→恢复 2；
+`ko_patch` 修补模块（`SHN_UNDEF→SHN_ABS link+slide`，MISSING=0，vermagic 精确）；`init_module(lko.ko)` 期望
+`EEXIST(17)`（模块已 Live 亦证权限门通过）；`init_module(manager_patched.ko)` 期望 `EEXIST`；`init_module(t769c.ko, "")`
+期望 0 且 `/proc/modules` 可见、`delete_module` 返回 0；`/proc/iomem` Kernel code、pagemap PFN、
+`bpf(BPF_MAP_CREATE ARRAY)` 均通过；最后恢复 static_call keys 与 `enforcing=1`。
+
+| 路线 | 工具 | 证据 | 结果 |
+|---|---|---|---|
+| L1（v11） | `tools/lpe769c.c` | `evidence/ksu_gate_L1_fixed_3.log` | `fail_count=0`；KSU 门全部 PASS（t769c 装载/卸载、kernelsu Live、kallsyms、ko_patch、iomem、pagemap、bpf map）；设备干净 |
+| L2（A4 自映射） | `tools/selfmap769c.c` | `evidence/ksu_gate_L2_fixed_2.log` | `fail_count=0`；同上全部 PASS |
+| L3（A5 整页） | `tools/fullpage769c.c` | `evidence/ksu_gate_L3_dsb_1.log` | `fail_count=0`；同上全部 PASS |
+| L4（B3 自包含，无 99163） | `tools/b3_769c.c` | `evidence/ksu_gate_L4_rotfix_1.log`、`evidence/ksu_gate_L4_rotfix_2.log` | 轮转修复后 2/2 `fail_count=0`；oracle HIT→round1 target=1→region keys→worker.func 交叉校验→capset+setresuid(0)→KSU 门全部 PASS→ptrace b3_child 全 caps→keys/enforcing 恢复→修复轮→mprotect 读 0→复核 `c32f14ca` |
+
+修复要点（本轮发现并解决）：
+
+- **L3**：`PTE_FLAGS_N` 由 AttrIndx=4（`MT_DEVICE_nGnRE`，缓存不一致）改为 AttrIndx=0（`MT_NORMAL`）；页表写后
+  用 `dsb ish`（`__sync_synchronize()` 的 DMB 不足以保证页表遍历可见）；`ksu_gate_selfmap_run` 移除
+  `mprotect(PROT_NONE→RW)`（arm64 `protection_map[VM_WRITE|VM_READ]=PAGE_READONLY`，对伪造内核页 PTE 的
+  mprotect 只做 pte_modify，首次写触发 COW/`wp_page_copy` → 内核页 put_page 与 anon_vma，fork/exit 时
+  bad_page 或 PTE 页被 COW 回收，导致 `queued_spin_lock_slowpath` UBSAN trap panic）。
+- **L4（B3）**：A1 `trace_pipe` oracle 读取会触发 `rb_get_reader_page()` 轮转 ring（reader 页换入链表、
+  `cpu_buffer->pages` 移到被探测页前一页），reset 后 `do_round()` 写入的是另一页的邻页，oracle 门控错位一页。
+  fixed_4 中 round1 命中 1 GB 块 0x64c0000000 的 PMD 页（PA 0x81d4a000），`PMD[0..14]=V[0..14]`
+  （`PMD[1]=V[1]`→uhid 对象页 2），EL0 崩溃后 `exit_mmap` 沿伪造 PMD 走 uhid 页 2，PTE[126]=
+  `worker.data=WORK_STRUCT_NO_POOL=0x000fffffffe00000` 被当作 swp type 0/offset 0xfffffffe00，
+  `lookup_swap_cgroup_id` 越界读 `swap_cgroup_ctrl[0].map[0x7fffffff00]` → level 0 fault → panic。
+  修复：`oracle_probe()` 仅在实际完成 `trace_pipe` 读取（发生轮转）时返回成功；phase 3 固定 target 0 探测
+  （最多 8 次，周期 4 覆盖 3 ring 页 + 1 reader 页），HIT 后额外完成一次探测轮转，使被验证页位于 reset head
+  的 ring 链表索引 1；round1 / 修复轮 / region-not-found 修复 / phase12 复核统一 `target=1`；
+  region-not-found 修复后用 oracle(target=1) 复核 `c32f14ca`，修复或复核失败则挂起不退出。只读轮转实测见
+  `evidence/oracle_rot_run2.log`（probe3、probe7 命中 `c32f14ca`，周期 4）。
+- 设备收尾（boot `a8844855-27c8-4bff-9629-1d7803e22251`）：未重启；`enforce=1`；`tainted=4608` 不变；
+  `tracing_on=0`；`buffer_size_kb=1410`；`error_log` 0 字节；dmesg 无 Bad page / oops / panic；无残留进程。
+
+## 7. 新增文件哈希（2026-12-30）
+
+```
+138ee3265a06034b049ca878225a2c965c890a213c36b46faf62164c17e2bb2e  evidence/ksu_gate_L1_fixed_3.log
+547278b4ef611275440ed77fcd8374bcd8d3769d2a404b3431dc4b567b923812  evidence/ksu_gate_L2_fixed_2.log
+fcd5899af7e384b59637e65fa9a44a530e1641815af4907b5475c7c45feb6a98  evidence/ksu_gate_L3_dsb_1.log
+84d93f67775879f1bd4d40824136caac119fa6aaa0aaee2cb87f7191419dc8cd  evidence/ksu_gate_L4_rotfix_1.log
+660536c9b24d58236580dd11db8adfeec79a6c60b39f0fe0fe4b8115fa11e1c0  evidence/ksu_gate_L4_rotfix_2.log
+a585313f24fca4f37235982a93ee194a3a7bea64e47713f178268d11a3125d18  evidence/oracle_rot_run2.log
+72a07a0af03ad44b77c58a8ca0a19437862389fb69d87fe48755b6426453d5bc  tools/b3_769c.c
+17aa7d1fb58655520a76203093a348d9fe13af3ef9cfaa4b0c061966122088b7  tools/ksu_gate.inc
+ddb543dfadef882c1105809ece3f71925ab6334a1c4a616f0f97102cc74a1dd4  docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md
+```

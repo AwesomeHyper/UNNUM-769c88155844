@@ -181,3 +181,33 @@ static void __umount_mnt(struct mount *mnt, struct list_head *shrink_list) {
 2. 保留加固后的 `lpe769c`（双 PTE 签名 + 修复回读）；运行参数 `spray_n` 需按 `orig_pages` 调整
    （本 boot 1410KB ≈ 353 页，不满足 4080 参数，需先恢复 16MB ring 或重新标定）。
 3. mount 路径的稳定性存疑；后续研究轮建议在更干净的 boot 上做，以减少变量。
+
+
+## 7. L4（B3）panic：2026-12-30（boot `92b1821a…` → `a8844855-27c8-4bff-9629-1d7803e22251`）
+
+- 现象：`tools/b3_769c.c`（B3 自包含链，KSU_GATE=1，run `ksu_gate_L4_fixed_4.log`）在 uptime 1805.73 s 触发
+  panic；`Comm: bpfprobe` PID 26227 CPU6；`pc: lookup_swap_cgroup_id+0x3c`，调用链
+  `unmap_page_range ← unmap_vmas ← exit_mmap ← do_exit ← get_signal ← el0_da`；fault addr
+  `0x000001c0e53ffc00`（level 0 translation fault）；tainted `G W O`（无 Bad page）；崩溃前 3130 条
+  `get_swap_device: Bad swap file entry 1801796959493929`。
+- 根因（确定）：B3 phase 3 的 A1 oracle 用 `per_cpu/cpuN/trace_pipe` 读邻页，读取触发
+  `rb_get_reader_page()` 把 reader 页换入 ring 链表、`cpu_buffer->pages` 移到被探测页的前一页；
+  `reset_trace()`（`rb_reset_cpu`）以该页为 head，`do_round()` 的 124 字节 OOB 因此写入另一页的物理邻页，
+  与 oracle 验证页错位一页。fixed_4 中 round1 命中本进程 1 GB 块 `0x64c0000000` 的 PMD 页（PA 0x81d4a000）：
+  `PMD[0]=PTE_zero`（→PA 0xca142000 empty_zero_page）、`PMD[1]=V[1]=(PA_P+0x2000)|flags`（→uhid 对象页 2，
+  PA 0x89305a000）、`PMD[2]=PA_K|flags`、`PMD[3]=PA_S|flags`、`PMD[4..14]=PTE_zero`。phase 6 扫描经
+  PMD[2] 读到非法 PTE 触发 EL0 致命信号（修复轮未执行），`exit_mmap` 沿 `PMD[0]` 走 empty_zero_page（安全），
+  沿 `PMD[1]` 走 uhid 页 2：PTE[0..1]=0、PTE[2]=PTE_zero（扫描 fault 写入）、PTE[3..125]=0、
+  PTE[126]（页内 0x3f0=对象 0x23f0=`work_struct worker.data`）= `WORK_STRUCT_NO_POOL = 0x000fffffffe00000`
+  → `pte_to_swp_entry` 得 type 0、offset 0xfffffffe00 → `swap_pte_batch`/`lookup_swap_cgroup_id` 读
+  `swap_cgroup_ctrl[0].map + 0x1fffffffc00`（zram swap 活动，map=0xffffffc0e5400000 非 NULL）→ 越界 fault。
+- 只读实测（`tools/oracle_rot.c`，10 次连续 target 0 探测）：`evidence/oracle_rot_run2.log` 显示 probe3、probe7
+  命中 `c32f14ca`，其余为空/其它数据，周期 4（3 ring 页 + 1 reader 页），证实同 target 连续探测换页。
+- 修复（`tools/b3_769c.c`）：新增 `oracle_probe(target,&is_sig)`（仅完成 `trace_pipe` 读取才返回 1=已轮转；
+  stats 不匹配返回 0 重试）；phase 3 固定 target 0 最多 8 次探测，HIT 后再完成一次探测轮转，使被验证页位于
+  reset head 的 ring 链表索引 1；round1、phase 11 修复轮、region-not-found 修复、phase 12 复核统一 `target=1`；
+  region-not-found 修复后用 oracle(target=1) 复核 `c32f14ca`，修复或复核失败则挂起不退出（phase 11 失败挂起保留）。
+- 验证：boot `a8844855…` 上 rotfix_1（probe4 HIT）与 rotfix_2（probe1 HIT）两次全链 `fail_count=0`
+  （见 `evidence/ksu_gate_L4_rotfix_1.log`、`evidence/ksu_gate_L4_rotfix_2.log`）；设备未重启、Enforcing、
+  tainted 4608 不变、buffer 恢复 1410、error_log 0、dmesg 无 Bad page/oops/panic、无残留进程。
+- L1–L3 工具不用 trace_pipe oracle（99163 读 ring 页地址且期间不读 CPU6 ring），不受此 bug 影响。

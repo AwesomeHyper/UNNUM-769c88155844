@@ -1,0 +1,67 @@
+ORACLE769C: start tid=382 uid=2000 mode=rot cpu=6
+ORACLE769C: PRECHECK ok buffer=1410
+ORACLE769C: oracle synth ready
+ORACLE769C: === test_rot: start (spray_n=3968 spray_b=32) ===
+ORACLE769C: spray[A] done: regions=3968 base=0x6e45e00000
+ORACLE769C: spray[A] done: regions=3968 base=0x6c55c00000
+ORACLE769C: spray[A] done: regions=3968 base=0x6a65a00000
+ORACLE769C: spray[A] done: regions=3968 base=0x6875800000
+ORACLE769C: spray[A] done: regions=3968 base=0x6685600000
+ORACLE769C: spray[A] done: regions=3968 base=0x6495400000
+ORACLE769C: spray[A] done: regions=3968 base=0x62a5200000
+ORACLE769C: spray[A] done: regions=3968 base=0x60b5000000
+ORACLE769C: spray[B] done: regions=32 base=0x60b0e00000
+ORACLE769C: rot: probe 0 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 0 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 0 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 0 miss
+ORACLE769C: rot: probe 1 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 1 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 1 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 1 miss
+ORACLE769C: rot: probe 2 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 2 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 2 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 2 miss
+ORACLE769C: rot: probe 3 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 3 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 3 oracle bytes len=4 hex=c32f14ca
+ORACLE769C: rot: probe 3 HIT PTE_ZERO_SIGNATURE
+ORACLE769C: rot: probe 4 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 4 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 4 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 4 miss
+ORACLE769C: rot: probe 5 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 5 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 5 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 5 miss
+ORACLE769C: rot: probe 6 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 6 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 6 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 6 miss
+ORACLE769C: rot: probe 7 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 7 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 7 oracle bytes len=4 hex=c32f14ca
+ORACLE769C: rot: probe 7 HIT PTE_ZERO_SIGNATURE
+ORACLE769C: rot: probe 8 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 8 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 8 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 8 miss
+ORACLE769C: rot: probe 9 pre-trigger stats 35/4060 (expect 35/4060)
+ORACLE769C: rot: probe 9 post-trigger stats 36/4080 (expect 36/4080)
+ORACLE769C: CHECK PASS rot_post_stats
+ORACLE769C: rot: probe 9 oracle bytes len=0 hex=
+ORACLE769C: rot: probe 9 miss
+ORACLE769C: === test_rot: done ===
+ORACLE769C: cleanup: start
+ORACLE769C: cleanup: done
+ORACLE769C: RESULT fail_count=0 rc=0
