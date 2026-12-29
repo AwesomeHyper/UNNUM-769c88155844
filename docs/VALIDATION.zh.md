@@ -293,3 +293,78 @@ uhid kmalloc 泄漏 + 单轮 OOB + keys 扫描 + 修复轮 + oracle 复核），
 33f2440e427776a83fcb6fd2fe873ba15f85a6e60b12937df78409edf95341c8  evidence/slide_probe_boot_dd4f.log
 9c282f67ad47de2a46790084a708d4ddfe16afe91282649d0acea45fc0175f93  evidence/slide_98937_boot_dd4f6ae5_derive.txt
 ```
+
+
+## 12. 通道 A enforcing 重置修复、A5 陈旧 TLB 槽位修复与计时/命中率分析（2026-12-30，boot `c685c386-513b-4d6c-a51d-08607c55b1cb`）
+
+设备经用户完整重启进入干净 boot（kernelsu 未加载、无 su/root）。perf 98937 取
+`slide=0x2a15200000`（`evidence/slide_98937_boot_c685c386_derive.txt`）。
+
+### 12.1 L1（v11）干净 boot 通道 A 补测与 enforcing 重置修复
+
+- Run 1（`ksu_gate_L1_cleanboot_c685_1.log`，未入仓）：邻页 miss，安全中止。
+- Run 2（`evidence/ksu_gate_L1_cleanboot_c685_2.log`）：命中 `target_idx=0`；round1 OOB、region 扫描、
+  7 槽 keys 校验、`capset`+`setresuid(0)` uid 0、`kptr_restrict`→kallsyms（240 符号）→恢复 2、
+  `ko_patch` PATCHED=240 MISSING=0 全部 PASS；**通道 A：`ksud late-load --allow-shell` 成功
+  （exe=/data/adb/ksud，live_poll=6，waitpid exit=0，kernelsu Live 311296 B）**。
+  但随后 `init_module(manager_patched)`/`init_module(lko)`/`init_module(t769c)` 全部 `errno=13
+  (EACCES)`、`iomem read rc=-13`、`bpf(BPF_MAP_CREATE)` EACCES、`error_log` EACCES →
+  `KSUGATE[L1] done fail=7`、`fail_count=1`（round2 cred 写仍成功 CapEff=0x1ffffffffff，修复/清理 PASS）。
+- 根因：dmesg `KernelSU: Permissive SELinux, enforcing`（433.9 s 加载后 ~0.16 s）——ksud/KernelSU
+  late-load 会把 `selinux_state.enforcing` 恢复为 1；门控此前只在 ksud 之前置 0，导致后续 shell 域下的
+  init_module/iomem/bpf/error_log 被 SELinux 拒绝（EACCES）。
+- 修复：`ksu_gate_tests` 增加 `volatile uint8_t *enf` 参数；通道 A 块之后若 `enf` 非空则 `*enf=0`
+  + DSB 并读回 `/sys/fs/selinux/enforce`。调用方传入已映射的 enforcing 字节：
+  `lpe769c.c`（`region+0xa000+0x630`）、`b3_769c.c`（`region+0x3000+0x630`）、
+  `ksu_gate_selfmap_run`（`s+KG_OFF_ENFORCING`）。
+- 验证（live boot，kernelsu 已 Live）：L1 复跑（`evidence/ksu_gate_L1_liveboot_c685_2.log`）命中
+  `target_idx=2` → gate skip ksud → `re-assert enforcing=0 (readback=0)` → `init_module(manager_patched)`
+  EEXIST、`init_module(lko)` EEXIST、`t769c` 装载/删除、iomem/pagemap/bpf 全 PASS、`KSUGATE[L1] done
+  fail=0` → round2 cred 写 full caps → 修复 → `RESULT fail_count=0`（7.0 s）。
+
+### 12.2 A5（L3）槽位异常根因与修复
+
+- 复现：live-boot 连续复跑 `fullpage769c_ksu`，命中时约 1/3 出现
+  `slots c0=0x0 c1=0x100000c00000 c2=0x10000000000 c3=0x0 s0=0x1 s1=0x0 s2=0x0 enf=1`
+  （与 §11 boot `dd4f6ae5` 的重试完全一致）。
+- 根因：A5 载荷把整页 512 个 PTE 都写成“有效”描述符（PTE[16i]=0xffffffff → PA 0xfffff000
+  AttrIndx=7；其余 PTE_zero → 零页）。门控主索引 PTE[16] 紧邻自映射页 PTE[17]，在写入新 PTE 前被
+  CPU 预取/推测 walk 填出陈旧 TLB（→PA 0xfffff000，固定垃圾值）；而远离已访问页（0/1/17/44/300）的
+  PTE[256] 一直正常（`enf=1` 正确）。用诊断工具 `ptwalk`（99163 读 + 自页表遍历）确认
+  `task->mm@0x698`、`mm->pgd@0x68`、pgd→pmd→pte 遍历正确（PTE[0]=PTE_zero）；备用 PTE[18]/PTE[257]
+  读到零页（旧 PTE_zero 翻译）。
+- 修复：`ksu_gate_selfmap_run` 改用远离已访问页的候选 PTE 对 `(100,200)`、`(120,220)`、`(140,240)`、
+  `(160,230)`、`(180,250)`；每对先写 0 + DSB+ISB（使门控内推测 walk 只看到无效 PTE），logmsg
+  （系统调用屏障）后再写 PA_K/PA_S + DSB+ISB，读 7 槽+active+enforcing，匹配即用，否则换下一对。
+  `fullpage769c.c`/`selfmap769c.c` 调用改为 `(100,200)`。
+- 验证：修复后 L3 live-boot 命中 6/6 全部 `slots[PTE 100/200]` 一次匹配（无回退、无垃圾值）；
+  全链 `fail_count=0`（`evidence/ksu_gate_L3_stab3_c685_2.log`、`evidence/ksu_gate_L3_liveboot_c685_2.log`）。
+
+### 12.3 计时与命中率实测
+
+- 计时（`evidence/ksu_gate_L3_timing_c685.log`）：`cc_s_ready 0` → `shrink 13ms` → `sprayA 93ms`
+  → `det_pairs 193ms` → `grow 194ms` → `ev32_ready 4773ms` → `round32_done 4907ms`（OOB 轮 134ms）
+  → `scan_found 4917ms`（扫描 10ms）→ `gate_done 5950ms`（门控 ~1.0s）→ `repair_readback 6843ms`
+  （修复+99163 回读 ~0.9s）→ `RESULT fail_count=0`（约 6.8s）。
+  即：**spray 80ms、scan 10ms 已很快；瓶颈是 phase 3 的 99163 验证读（4.6s，约 115 次 synth_read，
+  每次 ~40ms；全零/含 NUL 的 8 字节值需 4–8 次 synth_read 逐字节补 0）与门控（~1.0s，含 kallsyms
+  23MB 读+写、ko_patch、ksud 或跳过）**。
+- 命中率：miss 源于环页物理邻页不是我们的 PTE 页。设备 `CONFIG_SHUFFLE_PAGE_ALLOCATOR=y`、
+  `CONFIG_MMU_GATHER_RCU_TABLE_FREE=y`；`ptwalk` 实测连续/批量（16、512 region）分配的 PTE 页
+  物理上 0/15 相邻；F/K 相邻 PTE 页对 + munmap + 100ms RCU 等待 + grow 方案命中 3/6（非确定）；
+  当前命中仍为概率性（约 50%，随内存状态漂移），**未达到确定性 100%**。
+- 速度结论：全链 100×（6.8s→68ms）受限于 ksud late-load（~1s）与 kallsyms 23MB 读取（~0.3–0.5s），
+  在当前原语下不可达；可行提速方向为 8 字段 `cc_b` 批量读（预计 99163 部分 5.5s→~0.5s）、
+  预计算 240 符号跳过 kallsyms、内建重试循环消除 miss。
+
+新增证据哈希：
+
+```
+7dbd522f306b579829a849d577e65c210b554adf5bbcc85d1df5b8faf4987b71  evidence/ksu_gate_L1_cleanboot_c685_2.log
+8b38530c8e49a90aeba62fe2a83fbcceeaf0db9c94dc257d3f28b03cb481d578  evidence/ksu_gate_L1_liveboot_c685_2.log
+c898f57a3cf8d7f52152e972edc65d4733fffade781568b817a581b1b1e55fe3  evidence/ksu_gate_L3_stab3_c685_2.log
+efa0fd75b0956bdee6b02ae26160dec7286203e67d3eb27aa0bab3c173d621c2  evidence/ksu_gate_L3_liveboot_c685_2.log
+43bed0c6b0af082e0d3e7b4c9c7fa8aa478f69ace196f38559b7fe164fb625fe  evidence/ksu_gate_L3_timing_c685.log
+32048f901a094e12920db8b2b378a976c1c289c9e62bb8bebc6d03cac67d1d96  evidence/slide_98937_boot_c685c386_derive.txt
+89a6aee5fb31b23d2e07dde15d79ca26ea30acb80a6347e15bc60f04aab8b249  evidence/slide_probe_boot_c685.log
+```

@@ -75,6 +75,7 @@ static void check(int cond, const char *name) {
     if (cond) logmsg("CHECK PASS %s", name);
     else { logmsg("CHECK FAIL %s", name); g_fail++; }
 }
+#include "ksu_gate.inc"
 static int write_append(const char *path, const char *s) {
     int fd = open(path, O_WRONLY | O_APPEND);
     if (fd < 0) { logmsg("open_append %s: %s", path, strerror(errno)); return -1; }
@@ -1025,6 +1026,10 @@ int main(int argc, char **argv) {
         int sr = setresuid(0, 0, 0);
         logmsg("setresuid(0,0,0) rc=%d errno=%d uid=%d euid=%d", sr, errno, (int)getuid(), (int)geteuid());
         check(getuid() == 0 && geteuid() == 0, "uid_is_0");
+        if (getenv("KSU_GATE")) {
+            int kgf = ksu_gate_tests(g_slide, "L1", (volatile uint8_t *)(region + 0xa000 + OFF_ENFORCING));
+            check(kgf == 0, "ksu_gate_all");
+        }
         uint64_t capeff = read_cap_field("CapEff");
         logmsg("CapEff after capset/setresuid=0x%llx (cap_capset replaced -> no cred assignment; full caps via cred write below)",
                (unsigned long long)capeff);

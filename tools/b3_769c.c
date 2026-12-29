@@ -1350,7 +1350,7 @@ int main(int argc, char **argv) {
     }
     check(getuid() == 0 && geteuid() == 0, "uid_is_0");
     if (getenv("KSU_GATE")) {
-        int kgf = ksu_gate_tests(slide, "L4");
+        int kgf = ksu_gate_tests(slide, "L4", (volatile uint8_t *)(region + 0x3000 + OFF_ENFORCING));
         check(kgf == 0, "ksu_gate_all");
     }
     {

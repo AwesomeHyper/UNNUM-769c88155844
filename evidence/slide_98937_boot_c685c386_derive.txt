@@ -1,0 +1,20 @@
+total K lines in text window: 4800
+unique: 3
+  ffffffea952116a0  x1200
+  ffffffea952c10bc  x2400
+  ffffffea965698cc  x1200
+
+slide candidates with >=1 BL->symbol hit: 3
+slide=0x2a15200000 score=2
+  obs=0xffffffea952116a0 -> 0xffffffc0800116a0 el0t_64_sync+0x1c4 (BL target 0xffffffc081369848 el0t_64_sync_handler)
+  obs=0xffffffea965698cc -> 0xffffffc0813698cc el0t_64_sync_handler+0x84 (BL target 0xffffffc081369978 el0_svc)
+slide=0x2a14e00000 score=1
+  obs=0xffffffea952116a0 -> 0xffffffc0804116a0 _RNvMs6_NtCsdfZWD8DztAw_6kernel11scatterlistNtB5_12DmaMappedSgt3new+0x44 (BL target 0xffffffc080c548e8 get_device)
+slide=0x2a15a00000 score=1
+  obs=0xffffffea965698cc -> 0xffffffc080b698cc tegra_clk_periph_resume+0x208 (BL target 0xffffffc080074334 writel_relaxed)
+
+BEST slide=0x2a15200000 score=2
+mapping of all unique text addresses at BEST slide:
+  obs=0xffffffea952116a0 -> 0xffffffc0800116a0 el0t_64_sync+0x1c4 [prev insn BL -> 0xffffffc081369848 el0t_64_sync_handler]
+  obs=0xffffffea952c10bc -> 0xffffffc0800c10bc local_daif_restore+0xc
+  obs=0xffffffea965698cc -> 0xffffffc0813698cc el0t_64_sync_handler+0x84 [prev insn BL -> 0xffffffc081369978 el0_svc]

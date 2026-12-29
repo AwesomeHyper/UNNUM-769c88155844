@@ -1,0 +1,37 @@
+S4A769C: A4 start tid=14605 uid=2000 slide=0x2a15200000 pa_base=0xc7800000 spray=3968 spray_b=32 target_cpu=6 read_cpu=5
+S4A769C: PRECHECK ok buffer=16387 (orig pages ~4112)
+S4A769C: phase0: uhid kmalloc leak (kmalloc enable was 0)
+S4A769C: kmalloc leak attempt 0: n=4096 found=1 ptr=0xffffff8ad07d8000 call_site=0xffffffea96180390
+S4A769C: uhid obj=0xffffff8ad07d8000 input_buf=0xffffff8ad07d8048
+S4A769C: CHECK PASS uhid_input_buf_kernel_ptr
+S4A769C: cc_s ready
+S4A769C: shrink: buffer_size_kb=7
+
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: spray[A] done: regions=3968 base=0x75d4c00000
+S4A769C: spray[A] done: regions=3968 base=0x73e4a00000
+S4A769C: spray[A] done: regions=3968 base=0x71f4800000
+S4A769C: spray[A] done: regions=3968 base=0x7004600000
+S4A769C: spray[A] done: regions=3968 base=0x6e14400000
+S4A769C: spray[A] done: regions=3968 base=0x6c24200000
+S4A769C: spray[A] done: regions=3968 base=0x6a34000000
+S4A769C: spray[A] done: regions=3968 base=0x6843e00000
+S4A769C: grow: buffer_size_kb=11
+
+S4A769C: CHECK PASS grow_to_3_pages
+S4A769C: spray[B] done: regions=32 base=0x683fc00000
+S4A769C: kimage_vaddr=0xffffffea95200000 kimage_voffset=0xffffffe9cda00000
+S4A769C: derived slide=0x2a15200000 pa_base=0xc7800000 (args 0x2a15200000/0xc7800000)
+S4A769C: CHECK PASS slide_matches
+S4A769C: CHECK PASS pa_base_matches
+S4A769C: pte_zero=0x1600000ca142fc3 (PA_Z=0xca142000)
+S4A769C: CHECK PASS nr_pages_3
+S4A769C: bpages P=0xffffff8081d23580 Q=0xffffff8a1c7ead80 N1=0xffffff8a1c7ea780
+S4A769C: bp[0] page=0xffffff8081d49000 pfn=0x81d49 neighbour pfn=0x81d4a q0=0x35c319a20000079e q1=0x5b917100081c81 q2=0xa7620048a319a400 q3=0x2200087c9c000319 good=0
+S4A769C: bp[1] page=0xffffff88af286000 pfn=0x8af286 neighbour pfn=0x8af287 q0=0x9b0b7d4b9343fd4a q1=0xeb0b01412a1303ea q2=0xe46caa1433212c89 q3=0xb5400024201f018 good=0
+S4A769C: bp[2] page=0xffffff8961e28000 pfn=0x961e28 neighbour pfn=0x961e29 q0=0x0 q1=0x0 q2=0x0 q3=0x0 good=0
+S4A769C: VERIFY P=0 Q=0 N1=0 -> target_idx=-1
+S4A769C: CHECK FAIL target_neighbour_is_our_pte_page
+S4A769C: cleanup: start
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=1

@@ -209,6 +209,15 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   live-boot 重试命中 OOB 但槽位校验异常（`selfmap_slots_match_expected`，原因待复核），随后修复
   干净退出（`evidence/ksu_gate_L3_liveboot_retry.log`）。
 
+- 通道 A enforcing 重置修复与 A5 陈旧 TLB 槽位修复（boot `c685c386`）：L1 干净 boot 通道 A 补测发现
+  ksud late-load 会把 SELinux 恢复 Enforcing（`KernelSU: Permissive SELinux, enforcing`）导致后续
+  init_module/iomem/bpf EACCES；`ksu_gate_tests` 增加 enforcing 指针参数，通道 A 后重新置 enforcing=0
+  （live boot L1 复跑 `fail_count=0`）。A5 槽位异常根因为载荷 PTE[16]=0xffffffff 有效描述符被
+  预取/推测填出陈旧 TLB（→PA 0xfffff000）；门控改用远离已访问页的候选 PTE 对 (100,200) 等并先写 0
+  再写值（L3 live-boot 命中 6/6 一次匹配、`fail_count=0`）。计时：spray 80ms、scan 10ms、99163 验证读
+  4.6s（瓶颈）、门控 ~1.0s；命中率仍为概率性（PTE 页物理不连续，0/15 相邻；未达确定性 100%），
+  全链 100× 受限于 ksud late-load（~1s）与 kallsyms 23MB 读取（`docs/VALIDATION.zh.md` §12）。
+
 ## 文件
 
 - `tools/lpe769c.c`：全链（Stage 4/5）—— uhid 泄露、页表喷射、round1、key 改写、cred 读/写、

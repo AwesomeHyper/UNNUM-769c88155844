@@ -260,6 +260,18 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   verification (`selfmap_slots_match_expected`, cause under investigation) and
   repaired cleanly (`evidence/ksu_gate_L3_liveboot_retry.log`).
 
+- Channel-A enforcing reset fix and A5 stale-TLB slot fix (boot `c685c386`): an L1 clean-boot
+  channel-A run showed ksud late-load restores SELinux to Enforcing (`KernelSU: Permissive SELinux,
+  enforcing`), so later init_module/iomem/bpf calls got EACCES; `ksu_gate_tests` now takes an
+  enforcing-byte pointer and re-asserts enforcing=0 after channel A (L1 live-boot rerun
+  `fail_count=0`). The A5 slot anomaly root cause: payload PTE[16]=0xffffffff is a valid descriptor
+  and prefetch/speculation fills a stale TLB (->PA 0xfffff000); the gate now uses far candidate PTE
+  pairs (100,200)... with zero-first writes (L3 live-boot 6/6 hits matched on first pair,
+  `fail_count=0`). Timing: spray 80ms, scan 10ms, 99163 verify reads 4.6s (bottleneck), gate ~1.0s;
+  hit rate is still probabilistic (PTE pages are physically scattered, 0/15 adjacent; not
+  deterministic 100%), and a 100x full-chain speedup is bounded by ksud late-load (~1s) and the
+  23MB kallsyms read (`docs/VALIDATION.zh.md` §12).
+
 ## Files
 
 - `tools/lpe769c.c`: full chain (Stage 4/5) — uhid leak, page-table spray, round1,
