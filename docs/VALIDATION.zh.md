@@ -179,3 +179,34 @@ f97e81359142581f2cb83b0440e8f2ef2d9ef66f1c7dba1c338748a583825ab2  evidence/ksu_g
 9a5e51bd4caf3563e6163792bb9d5bb685962ff6c71cb0eaab54151941c476a9  evidence/slide_98937_boot_a77c1638_derive.txt
 c8674b4700b05c810c5afc63f88d673e3dfc654a15f763ee460b6d21d374b746  tools/ksu_gate.inc
 ```
+
+
+## 9. 干净 boot L4（B3 自包含）late-load 加载 KernelSU（2026-12-30，boot `1246c0f5-9c49-4497-95f4-1fb053a5a708`）
+
+设备经用户主动重启进入干净 boot（kernelsu 未加载、无 su/root）。选用 **L4（B3 自包含，无 99163/无 perf）**
+完成一次全链路 late-load：`selfmap769c` 之外的 `tools/b3_769c.c`（轮转感知 A1 `trace_pipe` oracle +
+uhid kmalloc 泄漏 + 单轮 OOB + keys 扫描 + 修复轮 + oracle 复核），`KSU_GATE=1`。
+
+- 准备：tracefs 0666，Shell 直接设 `buffer_size_kb=16387`（无需 root）。
+- Run 1（`ksu_gate_L4_cleanboot_1.log`，未入仓）：oracle 8 次探测均未命中（周期 4 覆盖 4 页仍非本进程
+  PTE 页）→ 安全中止，无 OOB。
+- Run 2（`evidence/ksu_gate_L4_cleanboot_lateload.log`）：
+  - oracle probe 0 HIT `c32f14ca`（轮转感知：HIT 后额外轮转一次，`target=1`）；
+  - round1 target=1 stats `70/8136 → 71/8156`；扫描经 PTE[2] 找到 region `cpu=0 idx=1421 base=0x7879c00000`，
+    `keys.c0=0xffffffeabdc27b6c` → `slide=0x2a3da00000`（无 99163）；`worker.func=0xffffffeabe9811ec`
+    交叉校验通过；7 槽 keys + active + `enforcing=1` 校验通过；
+  - `capset` rc=0、`setresuid(0,0,0)` rc=0 → uid 0；KSU 门：`kptr_restrict` 2→0→kallsyms 复制（240 符号）
+    →恢复 2；`ko_patch` PATCHED=240 MISSING=0；**`init_module(manager_patched.ko, "allow_shell=1")` rc=0
+    → kernelsu 真正 late-load 加载（Live，266240 B）**；`init_module(lko.ko)` EEXIST；`init_module(t769c)`
+    rc=0 + `delete_module` rc=0；iomem/pagemap/bpf map PASS；`KSUGATE[L4] done fail=0`；
+  - keys 恢复、`enforcing=1`；修复轮 `70/8136 → 71/8156`；mprotect 后读回 0；phase12 oracle(target=1) 复核
+    `c32f14ca`；cleanup；`RESULT fail_count=0`。（干净 boot 无 su，`victim_pid=0`，跳过 ptrace 注入阶段。）
+- 设备终态：`kernelsu Live`（266240，late-load）；su 可用（`uid=0`，`u:r:ksu:s0`）；`Enforcing`；
+  `tainted=4608` 不变；boot_id 不变（无重启）；`tracing_on=0`；`buffer_size_kb=1410`；`error_log` 0；
+  `synthetic_events` 仅厂商 2 项；`rss_stat/trigger` 空；无残留进程。
+
+新增证据哈希（2026-12-30 干净 boot L4 轮）：
+
+```
+93e64d55165467a9e284042005c01ea33d6c2c5bc949aaf88f1076579448e5bb  evidence/ksu_gate_L4_cleanboot_lateload.log
+```

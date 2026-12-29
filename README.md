@@ -232,6 +232,17 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   (`evidence/ksu_gate_L2_liveboot_rerun.log`); device: `kernelsu Live`, su
   `u:r:ksu:s0`, Enforcing, `tainted=4608`, `buffer_size_kb=1410`, `error_log` 0,
   no leftover processes (`docs/VALIDATION.zh.md` §8).
+- Clean-boot L4 (B3 self-contained, no 99163 / no perf) late-load of KernelSU
+  (boot `1246c0f5`, no root): oracle probe 0 HIT `c32f14ca` (rotation-aware
+  `target=1`) → round1 70/8136→71/8156 → keys PTE[2] finds region `cpu=0 idx=1421
+  base=0x7879c00000` (`slide=0x2a3da00000`) → worker.func crosscheck → keys
+  verified → capset+setresuid(0) uid 0 → `ko_patch` →
+  **`init_module(manager_patched.ko, "allow_shell=1")` rc=0 → kernelsu late-loaded
+  (Live)** → t769c load/delete → iomem/pagemap/bpf map → keys/enforcing restored →
+  repair round + mprotect reads 0 + recheck `c32f14ca` → `fail_count=0`
+  (`evidence/ksu_gate_L4_cleanboot_lateload.log`, `docs/VALIDATION.zh.md` §9);
+  device: `kernelsu Live`, su `u:r:ksu:s0`, Enforcing, `tainted=4608`,
+  `buffer_size_kb=1410`, `error_log` 0.
 
 ## Files
 

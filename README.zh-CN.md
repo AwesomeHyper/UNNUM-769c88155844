@@ -188,6 +188,14 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   `evidence/ksu_gate_L2_cleanboot_load.log`；门控顺序修正（先 manager_patched 再 lko）后复跑
   `fail_count=0`（`evidence/ksu_gate_L2_liveboot_rerun.log`）；设备 `kernelsu Live`、su `u:r:ksu:s0`、
   Enforcing、`tainted=4608`、`buffer_size_kb=1410`、`error_log` 0、无残留进程（`docs/VALIDATION.zh.md` §8）。
+- 干净 boot L4（B3 自包含，无 99163/无 perf）late-load 加载 KernelSU（boot `1246c0f5`，无 root）：
+  oracle probe 0 HIT `c32f14ca`（轮转感知 `target=1`）→ round1 70/8136→71/8156 → keys PTE[2] 找到
+  region `cpu=0 idx=1421 base=0x7879c00000`（`slide=0x2a3da00000`）→ worker.func 交叉校验 → keys 校验 →
+  capset+setresuid(0) uid 0 → `ko_patch` → **`init_module(manager_patched.ko, "allow_shell=1")` rc=0
+  → kernelsu late-load 加载（Live）** → t769c 装载/删除 → iomem/pagemap/bpf map → keys/enforcing 恢复 →
+  修复轮 + mprotect 读 0 + 复核 `c32f14ca` → `fail_count=0`（`evidence/ksu_gate_L4_cleanboot_lateload.log`，
+  `docs/VALIDATION.zh.md` §9）；设备 `kernelsu Live`、su `u:r:ksu:s0`、Enforcing、`tainted=4608`、
+  `buffer_size_kb=1410`、`error_log` 0。
 
 ## 文件
 

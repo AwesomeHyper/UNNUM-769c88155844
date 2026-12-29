@@ -1,0 +1,121 @@
+S4A769C: B3 start tid=4163 uid=2000 pa_base=0xc7800000 spray=3968 spray_b=32 victim_pid=0
+S4A769C: PRECHECK ok buffer=16387 (orig pages ~4112)
+S4A769C: phase0: uhid kmalloc leak (kmalloc enable was 0)
+S4A769C: kmalloc leak attempt 0: n=4096 found=1 ptr=0xffffff8a2eb4c000 call_site=0xffffffeabe980390
+S4A769C: uhid obj=0xffffff8a2eb4c000 input_buf=0xffffff8a2eb4c048
+S4A769C: CHECK PASS uhid_input_buf_kernel_ptr
+S4A769C: CHECK PASS uhid_obj_page_aligned
+S4A769C: PA_P=0xa2eb4c000 (worker.func at PA_P+0x2408)
+S4A769C: oracle synth ready
+S4A769C: shrink: buffer_size_kb=7
+
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: spray[A] done: regions=3968 base=0x77c8200000
+S4A769C: spray[A] done: regions=3968 base=0x75d8000000
+S4A769C: spray[A] done: regions=3968 base=0x73e7e00000
+S4A769C: spray[A] done: regions=3968 base=0x71f7c00000
+S4A769C: spray[A] done: regions=3968 base=0x7007a00000
+S4A769C: spray[A] done: regions=3968 base=0x6e17800000
+S4A769C: spray[A] done: regions=3968 base=0x6c27600000
+S4A769C: spray[A] done: regions=3968 base=0x6a37400000
+S4A769C: grow: buffer_size_kb=11
+
+S4A769C: CHECK PASS grow_to_3_pages
+S4A769C: spray[B] done: regions=32 base=0x6a33200000
+S4A769C: oracle: target 0 post stats 36/4080 (expect 36/4080)
+S4A769C: oracle: target 0 bytes len=4 hex=c32f14ca
+S4A769C: oracle: HIT PTE_ZERO_SIGNATURE (probe 0; neighbour is our PTE page)
+S4A769C: CHECK PASS oracle_target_found
+S4A769C: oracle: target 0 post stats 36/4080 (expect 36/4080)
+S4A769C: oracle: target 0 bytes len=8 hex=206f6ecb80ffffff
+S4A769C: oracle target_idx=1 (validated page is ring-list index 1 after rotation)
+S4A769C: cc769 ready
+S4A769C: PA_K=0xca191000 PA_S=0xca19a000 pte_zero=0x1600000ca142fc3
+S4A769C: B3 payload q0=0xca142fc3ffffffff q1=0x2eb4ef4301600000 q2=0xca191f4300e8000a q3=0xca19af4300e80000 q15=0x1600000
+S4A769C: phase5: OOB round 1 target=1
+S4A769C: round1: attempt 0 S_m=0xd2000 S_next=0xd3000 CONST=0xffffff8a2ea79048
+S4A769C: round1: pre-trigger stats 70/8136 (expect 70/8136)
+S4A769C: round1: post-trigger stats 71/8156 (expect 71/8156)
+S4A769C: CHECK PASS round1_oob_stats
+S4A769C: FOUND region cpu=0 idx=1421 base=0x7879c00000 keys.c0=0xffffffeabdc27b6c slide=0x2a3da00000
+S4A769C: CHECK PASS region_found_via_keys_pte2
+S4A769C: B3 slide=0x2a3da00000 (no 99163 used)
+S4A769C: worker.func readback=0xffffffeabe9811ec (mprotect rc=0 errno=95, expect 0xffffffeabe9811ec)
+S4A769C: CHECK PASS worker_func_slide_crosscheck
+S4A769C: keys: c0=0xffffffeabdc27b6c c1=0xffffffeabdc4e554 c2=0xffffffeabdab4964 c3=0xffffffeabdc4d94c s0=0xffffffeabdd1c5e4 s1=0xffffffeabe334150 s2=0xffffffeabe0993b0
+S4A769C: active: 1 1 1 1 | 1 1 1 ; enforcing=1
+S4A769C: CHECK PASS keys_and_pa_base_verified
+S4A769C: phase8: patch keys + enforcing=0, capset, setresuid(0)
+S4A769C: capset rc=0 errno=95
+S4A769C: setresuid(0,0,0) rc=0 errno=95 uid=0 euid=0
+S4A769C: CHECK PASS uid_is_0
+S4A769C: KSUGATE[L4] start uid=0 euid=0 enforce=0 slide=0x2a3da00000 dir=/data/local/tmp/ksu_gate
+S4A769C: KSUGATE CHECK PASS gate_enforcing_0
+S4A769C: KSUGATE kptr_restrict read rc=0 val=2
+S4A769C: KSUGATE kptr_restrict write 0 rc=0 readback=0
+S4A769C: KSUGATE CHECK PASS kptr_write_0
+S4A769C: KSUGATE kallsyms read rc=0 len=23318170
+S4A769C: KSUGATE CHECK PASS kallsyms_read
+S4A769C: KSUGATE kallsyms copy fd=7 write=23318170 errno=95
+S4A769C: KSUGATE kptr_restrict restore 2 rc=0 readback=2
+S4A769C: KSUGATE CHECK PASS kptr_restore_2
+S4A769C: KSUGATE kallsyms after restore: read rc=0 hidden=1
+S4A769C: KSUGATE CHECK PASS kallsyms_hidden_after_restore
+S4A769C: KSUGATE kallsyms lines=478327 nonzero=478327 und=240 found=240 missing=0 dups=0
+S4A769C: KSUGATE CHECK PASS kallsyms_parse_syms
+S4A769C: KSUGATE xcheck bpf_lsm_capable runtime=0xffffffeabdc4d94c link=0xffffffc08024d94c expect=0xffffffc08024d94c OK
+S4A769C: KSUGATE CHECK PASS xcheck_bpf_lsm_capable
+S4A769C: KSUGATE xcheck bpf_lsm_capset runtime=0xffffffeabe0993b0 link=0xffffffc0806993b0 expect=0xffffffc0806993b0 OK
+S4A769C: KSUGATE CHECK PASS xcheck_bpf_lsm_capset
+S4A769C: KSUGATE xcheck selinux_state runtime=0xffffffeac039a630 link=0xffffffc08299a630 expect=0xffffffc08299a630 OK
+S4A769C: KSUGATE CHECK PASS xcheck_selinux_state
+S4A769C: KSUGATE syms.txt written=240 badrange=0 path=/data/local/tmp/ksu_gate/syms.txt
+S4A769C: KSUGATE CHECK PASS syms_written
+S4A769C: KSUGATE osrelease=6.18.21-android17-5-g5489049a8442-ab16881216-4k
+S4A769C: KSUGATE ko_patch exit=0 PATCHED=240 MISSING=0 loglen=146
+S4A769C: KSUGATE CHECK PASS ko_patch_ok
+S4A769C: KSUGATE patched.ko read=0 size=550228 und=0 vermagic_exact=1
+S4A769C: KSUGATE CHECK PASS patched_ko_valid
+S4A769C: KSUGATE init_module(manager_patched) rc=0 errno=0 (Success) kernelsu_live=1 [module Live]
+S4A769C: KSUGATE CHECK PASS init_manager_patched_gate
+S4A769C: KSUGATE CHECK PASS kernelsu_live
+S4A769C: KSUGATE init_module(lko) rc=-1 errno=17 (File exists) kernelsu_live=1 [module Live]
+S4A769C: KSUGATE CHECK PASS init_lko_gate
+S4A769C: KSUGATE CHECK PASS kernelsu_live_after
+S4A769C: KSUGATE init_module(t769c) rc=0 errno=0 (Success)
+S4A769C: KSUGATE CHECK PASS init_t769c_loaded
+S4A769C: KSUGATE t769c state=1 sysfs=1 [test module Live]
+S4A769C: KSUGATE CHECK PASS t769c_live
+S4A769C: KSUGATE delete_module(t769c) rc=0 errno=0 (Success) state_after=0
+S4A769C: KSUGATE CHECK PASS t769c_deleted
+S4A769C: KSUGATE iomem Kernel code:   c7800000-c9a0ffff : Kernel code
+S4A769C: KSUGATE iomem read rc=0 len=9047 kcode_nonzero=1
+S4A769C: KSUGATE CHECK PASS iomem_real_addrs
+S4A769C: KSUGATE pagemap va=0x7a3b2bd000 present=1 pfn=0xb49560 struct_page=0xfffffffeed255800
+S4A769C: KSUGATE CHECK PASS pagemap_pfn
+S4A769C: KSUGATE bpf(BPF_MAP_CREATE ARRAY) fd=7 errno=0 (Success)
+S4A769C: KSUGATE CHECK PASS bpf_map_create
+S4A769C: KSUGATE[L4] done fail=0
+S4A769C: CHECK PASS ksu_gate_all
+S4A769C: CapEff after capset/setresuid=0x0 (cap_capset replaced -> no cred caps)
+S4A769C: phase10: restore keys + enforcing=1
+S4A769C: CHECK PASS static_call_keys_restored
+S4A769C: error_log truncate fd=7 errno=0
+S4A769C: CHECK PASS enforcing_restored_1
+S4A769C: phase11: repair round target=1
+S4A769C: repair payload target=1 q0=0xca142fc3ffffffff q1=0xca142fc301600000 q15=0x1600000
+S4A769C: repair: attempt 0 S_m=0xdc000 S_next=0xdd000 CONST=0xffffff8a2ea6f048
+S4A769C: repair: pre-trigger stats 70/8136 (expect 70/8136)
+S4A769C: repair: post-trigger stats 71/8156 (expect 71/8156)
+S4A769C: CHECK PASS repair_round_stats
+S4A769C: phase11b: mprotect TLB flush + post-repair reads
+S4A769C: mprotect rc=0/0 errno=95
+S4A769C: post-repair reads: worker@0x1408=0x0 keys@0x2900=0x0 enf@0x3630=0x0 (expect 0/0/0)
+S4A769C: CHECK PASS post_repair_reads_zero
+S4A769C: phase12: oracle recheck
+S4A769C: oracle: target 1 post stats 71/8160 (expect 71/8160)
+S4A769C: oracle: target 1 bytes len=4 hex=c32f14ca
+S4A769C: CHECK PASS oracle_recheck_pte_zero_signature
+S4A769C: cleanup: start
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=0
