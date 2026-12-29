@@ -23,6 +23,13 @@ crafted PTEs.  Two OOB rounds plus a repair round give a full Shell-domain
 (uid 2000, SELinux Enforcing, no window) privilege escalation to
 `uid=0`, `CapEff=0x1ffffffffff`.
 
+A self-contained B3 chain without 99163 (uhid kmalloc leak + A1 `trace_pipe`
+neighbour-page oracle + single OOB round + ptrace injection into a root
+victim) has also been verified on device.  On 2026-12-30 we added the
+primitive expansion P1–P15, LPE routes L1–L10 and the KernelSU loading design
+(`docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`), and completed
+on-device KernelSU gate validation for L1–L4.
+
 ## Status
 
 | Item | Value |
@@ -35,8 +42,10 @@ crafted PTEs.  Two OOB rounds plus a repair round give a full Shell-domain
 | Start | Shell (uid 2000, `u:r:shell:s0`, groups `uhid`/`readtracefs`, CapEff=0), SELinux Enforcing, no window |
 | Primitive | deterministic cross-page OOB write with controlled 128 B content; target page = reclaimed PTE page (page-table spray after ring shrink) |
 | Chain | round1 15 PTEs → LSM `static_call` keys + `selinux_state.enforcing=0` → `capset` + `setresuid(0)` → uid 0 + permissive → restore keys → task list walk → cred read (99163 string read) → pre-round2 TLB flush → round2 maps cred page → write gid=0 + caps `0x1ffffffffff` → repair round (zero-page PTEs) → readback → cleanup; 2/2 on new boot (`fail_count=0`) |
-| Uses | U1 KASLR slide + pa_base; U2 cross-page OOB write into our PTE page; U3 Shell-domain LPE chain (uid 0 + full caps); see `docs/DESIGN.zh.md` |
-| Limits | constants for `g5489049a8442`; needs tracefs 0666 files + `/dev/uhid` (Shell domain; App Enforcing unreachable); slide/pa_base derived at runtime; neighbour PTE page ownership double-signature check; repair round mandatory before exit |
+| B3 self-contained chain | no 99163: uhid kmalloc leak → A1 `trace_pipe` neighbour oracle (rotation-aware) → single OOB round (PTE[1]=uhid page 2, PTE[2]=keys, PTE[3]=selinux) → scan keys for slide → `capset`+`setresuid(0)` → ptrace inject root victim (`b3_victim`→`b3_child`) → repair round + oracle recheck; 2/2 on 2026-12-30 (`fail_count=0`) |
+| KernelSU gate | L1 (v11) / L2 (A4 self-map) / L3 (A5 whole page) / L4 (B3) all PASS: `kptr_restrict` 2→0→kallsyms copy→restore 2, `ko_patch` (MISSING=0), `init_module(lko/manager_patched)=EEXIST`, `init_module(t769c)=0`+`delete_module=0`, `/proc/iomem`, pagemap PFN, `bpf(BPF_MAP_CREATE)` |
+| Uses | U1 KASLR slide + pa_base; U2 cross-page OOB write into our PTE page; U3 Shell-domain LPE chain (uid 0 + full caps); U4 KernelSU loading (routes L1–L10, gates G1/G2/G3, ko_patch/init_module/manager late-load); see `docs/DESIGN.zh.md`, `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md` |
+| Limits | constants for `g5489049a8442`; needs tracefs 0666 files + `/dev/uhid` (Shell domain; App Enforcing unreachable); slide/pa_base derived at runtime; neighbour PTE page ownership double-signature check; repair round mandatory before exit; B3 relies on the `trace_pipe` rotation model (3 ring pages + 1 reader page, period 4) and now uses rotation-aware gating |
 
 ## Root cause
 
@@ -109,6 +118,46 @@ trigger side (`hist_field_stack`, `event_hist_trigger`) lacks the same
 Details: `docs/DESIGN.zh.md`, `docs/STATIC_CHECK.zh.md`, `docs/VALIDATION.zh.md`,
 `docs/INCIDENT.zh.md`.
 
+## Extended primitives and KernelSU loading (2026-12-30)
+
+- **Primitive expansion P1–P15**: single-field 128 B wrap OOB (T=4056); 120 B
+  variant (payload at `input_buf+0x80`, T=4052, neighbour 0..119); multi-field
+  16/29/32-field amplification (period 256 PTEs; A5 32 fields = full 512-PTE page
+  + self-map repair); 64-field two-page design; string TOCTOU (NUL-termination
+  correction: cannot write a valid PTE, only partial PTE[0] low 5 bytes → special
+  PTE mapping PA<1TB); A1 `trace_pipe` neighbour oracle; A4 self-map
+  (PTE[10]=PA_pte); B3 direct mapping (PTE[1..3]); B5/B6/B7 (PMD/PGD/slab)
+  static assessment and miss records.
+- **LPE routes L1–L10**: L1 v11 (99163 full chain); L2 A4 self-map; L3 A5 whole
+  page; L4 B3 self-contained (no 99163 / no perf); L5–L10 (ptrace, BPF read, leak
+  partners, 64-field two pages, TOCTOU partial PTE, B7 physical R/W).  Permission
+  gates G1 (keys bypass + permissive) / G2 (cred full caps) / G3 (ptrace root
+  victim child with full caps).  KernelSU loading channel A (manager userland
+  component late-load) and channel B (`init_module(patched LKO, "allow_shell=1")`:
+  `ko_patch` turns `SHN_UNDEF` into `SHN_ABS link+slide`, rewrites vermagic, keeps
+  `__versions` for the same KMI); teardown restores keys/enforcing, repairs PTEs,
+  restores tracefs.
+- **B3 A1 oracle rotation bug and fix**: the `trace_pipe` read calls
+  `rb_get_reader_page()`, which swaps the reader page into the ring list and moves
+  `cpu_buffer->pages` to the page before the probed one; after `reset_trace()`
+  `do_round()` writes into a different page's neighbour, so the oracle gate was
+  off by one page.  In L4 fixed_4 round1 hit the PMD page (PA 0x81d4a000) of the
+  1 GB chunk 0x64c0000000, forging `PMD[0..14]`; after the EL0 fatal signal
+  `exit_mmap` walked uhid object page 2 via `PMD[1]=V[1]`, treated
+  `worker.data` (`WORK_STRUCT_NO_POOL=0x000fffffffe00000`) as a swap PTE (type 0,
+  offset 0xfffffffe00), and `lookup_swap_cgroup_id` read out of bounds → panic.
+  Fix: `oracle_probe()` returns success only when a `trace_pipe` read actually
+  happened (rotation); phase 3 probes target 0 (up to 8 tries, period 4), after a
+  HIT performs one more completed probe so the validated page sits at ring-list
+  index 1; round1 / repair / region-not-found repair / phase-12 recheck all use
+  `target=1`; repair or recheck failure parks instead of exiting.
+- **L2/L3 fixes**: `PTE_FLAGS_N` AttrIndx 4 (Device-nGnRE) → 0 (MT_NORMAL);
+  `dsb ish` after page-table writes; `ksu_gate_selfmap_run` drops the
+  `mprotect(PROT_NONE→RW)` flush (arm64 `PAGE_READONLY` leads to COW on forged
+  kernel-page PTEs, bad_page, and PTE-page recycling).
+- Details: `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`,
+  `docs/VALIDATION.zh.md` §6, `docs/INCIDENT.zh.md` §7.
+
 ## Build and run
 
 ```sh
@@ -122,9 +171,18 @@ On device (Shell domain, Enforcing):
 ./bin/stage4a_769c 0x24bf000000 4080 5               # Stage 4a: safe geometry
 ./bin/lpe769c 0x1b65200000 3968 5 0xc7800000 8       # full chain (v11)
 ./bin/lpe769c 0x1b65200000 3984 5 0xc7800000 8
+
+# B3 self-contained chain (no 99163): root victim started via su writes
+# /data/local/tmp/b3_victim.pid; set buffer_size_kb=16387 before the run and
+# restore 1410 afterwards
+./bin/b3_769c 0xc7800000 3968 32 <victim_pid> /data/local/tmp/b3_victim /data/local/tmp/b3_child
+KSU_GATE=1 ./bin/b3_769c 0xc7800000 3968 32 <victim_pid> /data/local/tmp/b3_victim /data/local/tmp/b3_child
+./bin/oracle_rot rot 3968 32                         # read-only ring rotation test (period 4)
 ```
 
-Arguments of `lpe769c`: `<slide> <spray_n> <read_cpu> <pa_base> <spray_b>`.
+Arguments of `lpe769c`: `<slide> <spray_n> <read_cpu> <pa_base> <spray_b>`;
+`b3_769c`: `<pa_base> <spray_n> <spray_b> <victim_pid> <victim_path> <child_path>`
+(`KSU_GATE=1` adds the KernelSU gate L4).
 Root is used only to prepare/verify tracefs state and truncate `error_log`.
 
 ## Validation (2026-12-29)
@@ -147,10 +205,34 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
 - Device state after runs: `enforce=1`, boot unchanged, `tracing_on=0`,
   `synthetic_events` only vendor items, trigger empty, `error_log` 0, no oops.
 
+## Validation (2026-12-30)
+
+- `evidence/ksu_gate_L1_fixed_3.log`, `evidence/ksu_gate_L2_fixed_2.log`,
+  `evidence/ksu_gate_L3_dsb_1.log`, `evidence/ksu_gate_L4_rotfix_1.log`,
+  `evidence/ksu_gate_L4_rotfix_2.log`: KernelSU gate PASS for L1 (v11) / L2
+  (A4 self-map) / L3 (A5 whole page) / L4 (B3), all `fail_count=0` (t769c
+  load/unload, kernelsu Live, kallsyms, ko_patch, iomem, pagemap, bpf map);
+  L4 is 2/2 after the rotation fix.
+- `evidence/oracle_rot_run2.log`: read-only ring rotation test (probe3/probe7
+  hit `c32f14ca`, period 4).
+- L4 (B3) panic (boot `92b1821a` → `a8844855`): root cause and fix in
+  `docs/INCIDENT.zh.md` §7 and `docs/VALIDATION.zh.md` §6.  Device state after:
+  no reboot, `enforce=1`, `tainted=4608` unchanged, `tracing_on=0`,
+  `buffer_size_kb=1410`, `error_log` 0, no Bad page/oops/panic in dmesg, no
+  leftover processes.
+
 ## Files
 
 - `tools/lpe769c.c`: full chain (Stage 4/5) — uhid leak, page-table spray, round1,
   key patch, cred read/write, pre-round2 TLB flush, repair round, cleanup.
+- `tools/b3_769c.c`: B3 self-contained chain (no 99163; rotation-aware
+  `oracle_probe`, single OOB round, ptrace injection into root victim, repair
+  round + oracle recheck; `KSU_GATE=1` runs the KernelSU gate L4).
+- `tools/ksu_gate.inc`: KernelSU gate tests shared by L1–L4 (kallsyms, ko_patch,
+  init_module, iomem, pagemap, bpf map; includes `ksu_gate_selfmap_run`).
+- `tools/b3_victim.c`, `tools/b3_child.c`: root victim and child used by the
+  ptrace injection.
+- `tools/oracle_rot.c`: read-only A1 oracle ring rotation test (`rot` mode).
 - `tools/probe769c.c`: Stage 1 in-page wrap verification.
 - `tools/calib769c2.c`: root-only ring/neighbour calibration.
 - `tools/stage4a_769c.c`: safe geometry (padding + stats, no OOB payload).
@@ -160,8 +242,13 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   reachability).
 - `docs/DESIGN.zh.md`: full LPE design (geometry, payload, escalation, repair,
   risks, stages, constants).
-- `docs/VALIDATION.zh.md`: validation records and file hashes.
-- `docs/INCIDENT.zh.md`: old-boot panic diagnosis and tool hardening.
+- `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`: primitive expansion
+  P1–P15, LPE routes L1–L10, gates G1–G3, KernelSU loading (ko_patch/init_module/
+  manager component late-load), auxiliary primitive tables.
+- `docs/VALIDATION.zh.md`: validation records (including L1–L4 KernelSU gate) and
+  file hashes.
+- `docs/INCIDENT.zh.md`: old-boot panic diagnosis and tool hardening, plus the
+  L4 (B3) panic root cause and fix.
 - `evidence/`: on-device logs (sanitized).
 - `device/pyb110-g5489049/`: target kernel config and link-time symbols.
 

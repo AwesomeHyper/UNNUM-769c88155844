@@ -7,6 +7,9 @@
 - 目标：OnePlus PYB110，Android 17，`6.18.21-android17-5-g5489049a8442-ab16881216-4k`
 - 依据：Linux 6.18.21 源码、`device/pyb110-g5489049/{config,ksyms.txt}`、设备 BTF、
   上游修复补丁 `769c88155844`（`UNNUM-769c88155844.patch`，未随仓库分发）、离线补丁核对记录。
+- 扩展原语（P1–P15）与 KernelSU 加载（ko_patch/init_module/管理器组件 late-load）静态分析见
+  `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`；L1–L4 KernelSU 门控真机结果见
+  `docs/VALIDATION.zh.md` §6。
 
 ## 结论
 

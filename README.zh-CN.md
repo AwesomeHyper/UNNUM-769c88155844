@@ -18,6 +18,10 @@
 页表页后，该邻页是本进程的 PTE 页，124 字节即成为 15 个精心构造的 PTE。两轮越界写加一轮修复，
 即可在 Shell 域（uid 2000，SELinux Enforcing，无开窗）提权到 `uid=0`、`CapEff=0x1ffffffffff`。
 
+无 99163 的自包含 B3 链（uhid kmalloc 泄漏 + A1 `trace_pipe` 邻页 oracle + 单轮 OOB + ptrace 注入根
+victim）亦已真机通过；2026-12-30 补充了原语扩展 P1–P15、LPE 路线 L1–L10 与 KernelSU 加载设计
+（`docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`），并完成 L1–L4 KernelSU 门控真机验证。
+
 ## 状态
 
 | 项 | 值 |
@@ -30,8 +34,10 @@
 | 起点 | Shell（uid 2000，`u:r:shell:s0`，组 `uhid`/`readtracefs`，CapEff=0），SELinux Enforcing，无开窗 |
 | 原语 | 确定性跨页越界写，内容为受控 128B；目标页 = 重占的 PTE 页（缩容后页表喷射） |
 | 链 | round1 15 个 PTE → LSM `static_call` keys + `selinux_state.enforcing=0` → `capset` + `setresuid(0)` → uid 0 + permissive → 恢复 keys → 任务链表反查 → 99163 字符串读 cred → pre-round2 TLB flush → round2 映射 cred 页 → 写 gid=0 + caps `0x1ffffffffff` → 修复轮（零页 PTE）→ 回读确认 → 清理；新 boot 2/2（`fail_count=0`） |
-| 用途 | U1 KASLR slide + pa_base；U2 跨页越界写进本进程 PTE 页；U3 Shell 域 LPE 链（uid 0 + 全 caps）；见 `docs/DESIGN.zh.md` |
-| 限制 | 常量针对 `g5489049a8442`；需 tracefs 0666 文件 + `/dev/uhid`（Shell 域；App Enforcing 不可达）；slide/pa_base 运行时推导；邻页 PTE 页所有权双签名校验；退出前必须修复轮 |
+| B3 自包含链 | 无 99163：uhid kmalloc 泄漏 → A1 `trace_pipe` 邻页 oracle（轮转感知）→ 单轮 OOB（PTE[1]=uhid 页 2、PTE[2]=keys、PTE[3]=selinux）→ 扫 keys 得 slide → `capset`+`setresuid(0)` → ptrace 注入根 victim（`b3_victim`→`b3_child`）→ 修复轮 + oracle 复核；2026-12-30 2/2（`fail_count=0`） |
+| KernelSU 门控 | L1（v11）/L2（A4 自映射）/L3（A5 整页）/L4（B3）全部 PASS：`kptr_restrict` 2→0→kallsyms 复制→恢复 2、`ko_patch`（MISSING=0）、`init_module(lko/manager_patched)=EEXIST`、`init_module(t769c)=0`+`delete_module=0`、`/proc/iomem`、pagemap PFN、`bpf(BPF_MAP_CREATE)` |
+| 用途 | U1 KASLR slide + pa_base；U2 跨页越界写进本进程 PTE 页；U3 Shell 域 LPE 链（uid 0 + 全 caps）；U4 KernelSU 加载（L1–L10 路线、G1/G2/G3 权限门、ko_patch/init_module/管理器组件 late-load）；见 `docs/DESIGN.zh.md`、`docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md` |
+| 限制 | 常量针对 `g5489049a8442`；需 tracefs 0666 文件 + `/dev/uhid`（Shell 域；App Enforcing 不可达）；slide/pa_base 运行时推导；邻页 PTE 页所有权双签名校验；退出前必须修复轮；B3 依赖 `trace_pipe` 轮转模型（3 ring 页 + 1 reader 页，周期 4），已改为轮转感知门控 |
 
 ## 根因
 
@@ -90,6 +96,34 @@ len *= sizeof(unsigned long);            // u32 乘法回绕
 详见 `docs/DESIGN.zh.md`、`docs/STATIC_CHECK.zh.md`、`docs/VALIDATION.zh.md`、
 `docs/INCIDENT.zh.md`。
 
+## 扩展原语与 KernelSU 加载（2026-12-30）
+
+- **原语扩展 P1–P15**：单字段 128B wrap OOB（T=4056）；120B 变体（payload 在 `input_buf+0x80`，
+  T=4052，邻页 0..119）；多字段 16/29/32 字段放大（周期 256 PTE；A5 32 字段整页 512 PTE 覆盖 +
+  自映射修复）；64 字段两页（设计）；字符串 TOCTOU（NUL 终止修正：不能写合法 PTE，仅部分
+  PTE[0] 低 5 字节 → 特殊 PTE 映射 PA<1TB）；A1 `trace_pipe` 邻页 oracle；A4 自映射
+  （PTE[10]=PA_pte）；B3 直接映射（PTE[1..3]）；B5/B6/B7（PMD/PGD/slab）静态评估与未命中记录。
+- **LPE 路线 L1–L10**：L1 v11（99163 全链）；L2 A4 自映射；L3 A5 整页；L4 B3 自包含（无 99163/无
+  perf）；L5–L10（ptrace、BPF 读、泄露搭档、64 字段两页、TOCTOU 部分 PTE、B7 物理 R/W）。
+  权限门 G1（keys 旁路 + permissive）/G2（cred full caps）/G3（ptrace 根进程子进程全 caps）；
+  KernelSU 加载通道 A（管理器用户态组件 late-load）与通道 B（`init_module(patched LKO,
+  "allow_shell=1")`：`ko_patch` 将 `SHN_UNDEF` 改为 `SHN_ABS link+slide`、重写 vermagic、保持
+  `__versions` 同 KMI），收尾恢复 keys/enforcing、修复 PTE、复原 tracefs。
+- **B3 的 A1 oracle 轮转 bug 与修复**：`trace_pipe` 读取触发 `rb_get_reader_page()` 轮转 ring
+  （reader 页换入链表、`cpu_buffer->pages` 移到被探测页前一页），`reset_trace()` 后 `do_round()`
+  写的是另一页的邻页，oracle 门控错位一页；L4 fixed_4 中 round1 命中 1 GB 块 0x64c0000000 的
+  PMD 页（PA 0x81d4a000），`PMD[1]=V[1]` 指向 uhid 对象页 2，EL0 崩溃后 `exit_mmap` 把
+  `worker.data`（`WORK_STRUCT_NO_POOL=0x000fffffffe00000`）当 swp type 0/offset 0xfffffffe00，
+  `lookup_swap_cgroup_id` 越界 → panic。修复：`oracle_probe()` 仅在实际完成 `trace_pipe` 读取
+  （发生轮转）时返回成功；phase 3 固定 target 0 探测（最多 8 次，周期 4），HIT 后再完成一次探测
+  轮转，使被验证页位于 reset head 的 ring 链表索引 1；round1/修复轮/region-not-found 修复/
+  phase12 复核统一 `target=1`；修复或复核失败则挂起不退出。
+- **L2/L3 修复**：`PTE_FLAGS_N` AttrIndx 4（Device-nGnRE）→ 0（MT_NORMAL）；页表写后用
+  `dsb ish`；`ksu_gate_selfmap_run` 移除 `mprotect(PROT_NONE→RW)`（arm64 `PAGE_READONLY`
+  导致对伪造内核页 PTE 的 COW/bad_page/PTE 页回收链）。
+- 详见 `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`、`docs/VALIDATION.zh.md` §6、
+  `docs/INCIDENT.zh.md` §7。
+
 ## 构建与运行
 
 ```sh
@@ -103,9 +137,17 @@ make                 # 构建全部工具到 bin/
 ./bin/stage4a_769c 0x24bf000000 4080 5               # Stage 4a：安全几何
 ./bin/lpe769c 0x1b65200000 3968 5 0xc7800000 8       # 全链（v11）
 ./bin/lpe769c 0x1b65200000 3984 5 0xc7800000 8
+
+# B3 自包含链（无 99163）：root victim 由 su 启动并写 /data/local/tmp/b3_victim.pid；
+# 运行前将 buffer_size_kb 置 16387，结束后恢复 1410
+./bin/b3_769c 0xc7800000 3968 32 <victim_pid> /data/local/tmp/b3_victim /data/local/tmp/b3_child
+KSU_GATE=1 ./bin/b3_769c 0xc7800000 3968 32 <victim_pid> /data/local/tmp/b3_victim /data/local/tmp/b3_child
+./bin/oracle_rot rot 3968 32                         # 只读 ring 轮转实测（周期 4）
 ```
 
-`lpe769c` 参数：`<slide> <spray_n> <read_cpu> <pa_base> <spray_b>`。
+`lpe769c` 参数：`<slide> <spray_n> <read_cpu> <pa_base> <spray_b>`；
+`b3_769c` 参数：`<pa_base> <spray_n> <spray_b> <victim_pid> <victim_path> <child_path>`
+（`KSU_GATE=1` 时附带 KernelSU 门控 L4）。
 root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
 
 ## 验证（2026-12-29）
@@ -127,10 +169,28 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
 - 结束后设备状态：`enforce=1`、boot 不变、`tracing_on=0`、`synthetic_events` 仅厂商项、
   trigger 空、`error_log` 0、无 oops。
 
+## 验证（2026-12-30）
+
+- `evidence/ksu_gate_L1_fixed_3.log`、`evidence/ksu_gate_L2_fixed_2.log`、
+  `evidence/ksu_gate_L3_dsb_1.log`、`evidence/ksu_gate_L4_rotfix_1.log`、
+  `evidence/ksu_gate_L4_rotfix_2.log`：L1（v11）/L2（A4 自映射）/L3（A5 整页）/L4（B3）KernelSU
+  门控全部 `fail_count=0`（t769c 装载/卸载、kernelsu Live、kallsyms、ko_patch、iomem、pagemap、
+  bpf map）；L4 为轮转修复后 2/2。
+- `evidence/oracle_rot_run2.log`：只读 ring 轮转实测（probe3/probe7 命中 `c32f14ca`，周期 4）。
+- L4 (B3) panic（boot `92b1821a` → `a8844855`）根因与修复见 `docs/INCIDENT.zh.md` §7、
+  `docs/VALIDATION.zh.md` §6；结束后设备状态：未重启、`enforce=1`、`tainted=4608` 不变、
+  `tracing_on=0`、`buffer_size_kb=1410`、`error_log` 0、dmesg 无 Bad page/oops/panic、无残留进程。
+
 ## 文件
 
 - `tools/lpe769c.c`：全链（Stage 4/5）—— uhid 泄露、页表喷射、round1、key 改写、cred 读/写、
   pre-round2 TLB flush、修复轮、清理。
+- `tools/b3_769c.c`：B3 自包含链（无 99163；轮转感知 `oracle_probe`、单轮 OOB、ptrace 注入根
+  victim、修复轮 + oracle 复核；`KSU_GATE=1` 时运行 KernelSU 门控 L4）。
+- `tools/ksu_gate.inc`：KernelSU 门控测试（L1–L4 共用：kallsyms、ko_patch、init_module、
+  iomem、pagemap、bpf map；含自映射门控 `ksu_gate_selfmap_run`）。
+- `tools/b3_victim.c`、`tools/b3_child.c`：ptrace 注入用 root victim 与目标子进程。
+- `tools/oracle_rot.c`：只读 A1 oracle ring 轮转实测（`rot` 模式）。
 - `tools/probe769c.c`：Stage 1 页内回绕验证。
 - `tools/calib769c2.c`：root 只读环/邻页校准。
 - `tools/stage4a_769c.c`：安全几何（填充 + stats，不写越界载荷）。
@@ -138,8 +198,10 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   `tools/probe_fault_events.c`、`tools/probe_hist_kfree.c`：诊断工具。
 - `docs/STATIC_CHECK.zh.md`：静态核对（源码、算术、设备二进制、可达性）。
 - `docs/DESIGN.zh.md`：完整 LPE 设计（几何、载荷、提权、修复、风险、阶段、常量）。
-- `docs/VALIDATION.zh.md`：验证记录与文件哈希。
-- `docs/INCIDENT.zh.md`：旧 boot panic 诊断与工具加固。
+- `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`：原语扩展 P1–P15、LPE 路线
+  L1–L10、权限门 G1–G3、KernelSU 加载（ko_patch/init_module/管理器组件 late-load）、辅助原语全表。
+- `docs/VALIDATION.zh.md`：验证记录（含 L1–L4 KernelSU 门控）与文件哈希。
+- `docs/INCIDENT.zh.md`：旧 boot panic 诊断、工具加固，以及 L4 (B3) panic 根因与修复。
 - `evidence/`：真机日志（已脱敏）。
 - `device/pyb110-g5489049/`：目标内核 config 与链接时符号表。
 

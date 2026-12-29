@@ -6,6 +6,8 @@
   `589f8b9b-fc7f-4b58-a4cd-8af4accf13fe`（slide `0x1b65200000`）；内核物理基址均 `0xc7800000`
 - 状态：**已验证**（2026-12-29，工具 v11 全链通过、`fail_count=0`；见 `docs/VALIDATION.zh.md`）
 - 前置静态核对：`docs/STATIC_CHECK.zh.md`；事故记录：`docs/INCIDENT.zh.md`
+- 原语扩展 P1–P15、LPE 路线 L1–L10 与 KernelSU 加载设计：`docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`
+- B3 自包含链（无 99163）与 L4 (B3) panic 修复：`docs/VALIDATION.zh.md` §6、`docs/INCIDENT.zh.md` §7
 
 ---
 
