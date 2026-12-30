@@ -1,0 +1,240 @@
+S4A769C: A5 start tid=823 uid=2000 slide=0x2a15200000 pa_base=0xc7800000 spray=3968 spray_b=1024 target_cpu=6 read_cpu=5
+S4A769C: keeper: started pid=825
+S4A769C: PRECHECK ok buffer=1410 (orig pages ~353)
+S4A769C: PRECHECK raised buffer_size_kb 1410 -> 16387 (restored at cleanup)
+S4A769C: phase0: uhid kmalloc leak (kmalloc enable was 0)
+S4A769C: kmalloc leak attempt 0: n=4096 found=1 ptr=0xffffff8a84e30000 call_site=0xffffffea96180390
+S4A769C: uhid obj=0xffffff8a84e30000 input_buf=0xffffff8a84e30048
+S4A769C: keeper: hold fd=7 rc=1 errno=0
+S4A769C: CHECK PASS uhid_input_buf_kernel_ptr
+S4A769C: cc_s ready
+S4A769C: TIMING cc_s_ready +0ms
+S4A769C: TIMING kb_init +0ms
+S4A769C: shrink: buffer_size_kb=7
+
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: TIMING shrink +16ms
+S4A769C: grow: buffer_size_kb=506
+
+S4A769C: CHECK PASS grow_kb_set
+S4A769C: TIMING grow +19ms
+S4A769C: spray[B] done: regions=1024 base=0x76c4800000
+S4A769C: TIMING sprayB_done +22ms
+S4A769C: spray[A] done: regions=3968 base=0x74d4600000
+S4A769C: spray[A] done: regions=3968 base=0x72e4400000
+S4A769C: spray[A] done: regions=3968 base=0x70f4200000
+S4A769C: spray[A] done: regions=3968 base=0x6f04000000
+S4A769C: spray[A] done: regions=3968 base=0x6d13e00000
+S4A769C: spray[A] done: regions=3968 base=0x6b23c00000
+S4A769C: spray[A] done: regions=3968 base=0x6933a00000
+S4A769C: spray[A] done: regions=3968 base=0x6743800000
+S4A769C: TIMING sprayA_done +89ms
+S4A769C: TIMING p3_kv +231ms
+S4A769C: TIMING p3_cpubuf +306ms
+S4A769C: kimage_vaddr=0xffffffea95200000 kimage_voffset=0xffffffe9cda00000
+S4A769C: derived slide=0x2a15200000 pa_base=0xc7800000 (args 0x2a15200000/0xc7800000)
+S4A769C: CHECK PASS slide_matches
+S4A769C: CHECK PASS pa_base_matches
+S4A769C: pte_zero=0x1600000ca142fc3
+S4A769C: nr_pages~127 (grow_kb=504 attempt=0)
+S4A769C: CHECK PASS nr_pages_ge3
+S4A769C: TIMING p3_bpwalk +5642ms
+S4A769C: TIMING p3_pg +6935ms
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: TIMING p3_sig +9011ms
+S4A769C: ring[0] pg=0xffffff8b8b518000 good=0
+S4A769C: ring[1] pg=0xffffff8abcb3f000 good=0
+S4A769C: ring[2] pg=0xffffff8abcb3e000 good=0
+S4A769C: ring[3] pg=0xffffff8abcb3d000 good=0
+S4A769C: ring[4] pg=0xffffff8abcb3c000 good=0
+S4A769C: ring[5] pg=0xffffff8abcb3b000 good=0
+S4A769C: ring[6] pg=0xffffff8abcb3a000 good=0
+S4A769C: ring[7] pg=0xffffff8abcb39000 good=0
+S4A769C: ring[8] pg=0xffffff8abcb38000 good=0
+S4A769C: ring[9] pg=0xffffff80d71c7000 good=0
+S4A769C: ring[10] pg=0xffffff80d71c6000 good=0
+S4A769C: ring[11] pg=0xffffff80d71c5000 good=0
+S4A769C: ring[12] pg=0xffffff80d71c4000 good=0
+S4A769C: ring[13] pg=0xffffff80d71c3000 good=0
+S4A769C: ring[14] pg=0xffffff80d71c2000 good=0
+S4A769C: ring[15] pg=0xffffff80d71c1000 good=0
+S4A769C: ring[16] pg=0xffffff80d71c0000 good=0
+S4A769C: ring[17] pg=0xffffff88d411f000 good=0
+S4A769C: ring[18] pg=0xffffff88d411e000 good=0
+S4A769C: ring[19] pg=0xffffff88d411d000 good=0
+S4A769C: ring[20] pg=0xffffff88d411c000 good=0
+S4A769C: ring[21] pg=0xffffff88d411b000 good=0
+S4A769C: ring[22] pg=0xffffff88d411a000 good=0
+S4A769C: ring[23] pg=0xffffff88d4119000 good=0
+S4A769C: ring[24] pg=0xffffff88d4118000 good=0
+S4A769C: ring[25] pg=0xffffff8ac634f000 good=0
+S4A769C: ring[26] pg=0xffffff8ac634e000 good=0
+S4A769C: ring[27] pg=0xffffff8ac634d000 good=0
+S4A769C: ring[28] pg=0xffffff8ac634c000 good=0
+S4A769C: ring[29] pg=0xffffff8ac634b000 good=0
+S4A769C: ring[30] pg=0xffffff8ac634a000 good=0
+S4A769C: ring[31] pg=0xffffff8ac6349000 good=0
+S4A769C: ring[32] pg=0xffffff8ac6348000 good=0
+S4A769C: ring[33] pg=0xffffff8b0b6cf000 good=0
+S4A769C: ring[34] pg=0xffffff8b0b6ce000 good=0
+S4A769C: ring[35] pg=0xffffff8b0b6cd000 good=0
+S4A769C: ring[36] pg=0xffffff8b0b6cc000 good=0
+S4A769C: ring[37] pg=0xffffff8b0b6cb000 good=0
+S4A769C: ring[38] pg=0xffffff8b0b6ca000 good=0
+S4A769C: ring[39] pg=0xffffff8b0b6c9000 good=0
+S4A769C: ring[40] pg=0xffffff8b0b6c8000 good=0
+S4A769C: ring[41] pg=0xffffff8a30dc7000 good=0
+S4A769C: ring[42] pg=0xffffff8a30dc6000 good=0
+S4A769C: ring[43] pg=0xffffff8a30dc5000 good=0
+S4A769C: ring[44] pg=0xffffff8a30dc4000 good=0
+S4A769C: ring[45] pg=0xffffff8a30dc3000 good=0
+S4A769C: ring[46] pg=0xffffff8a30dc2000 good=0
+S4A769C: ring[47] pg=0xffffff8a30dc1000 good=0
+S4A769C: ring[48] pg=0xffffff8a30dc0000 good=0
+S4A769C: ring[49] pg=0xffffff8b08a6f000 good=0
+S4A769C: ring[50] pg=0xffffff8b08a6e000 good=0
+S4A769C: ring[51] pg=0xffffff8b08a6d000 good=0
+S4A769C: ring[52] pg=0xffffff8b08a6c000 good=0
+S4A769C: ring[53] pg=0xffffff8b08a6b000 good=0
+S4A769C: ring[54] pg=0xffffff8b08a6a000 good=0
+S4A769C: ring[55] pg=0xffffff8b08a69000 good=0
+S4A769C: ring[56] pg=0xffffff8b08a68000 good=0
+S4A769C: ring[57] pg=0xffffff8b09c87000 good=0
+S4A769C: ring[58] pg=0xffffff8b09c86000 good=0
+S4A769C: ring[59] pg=0xffffff8b09c85000 good=0
+S4A769C: ring[60] pg=0xffffff8b09c84000 good=0
+S4A769C: ring[61] pg=0xffffff8b09c83000 good=0
+S4A769C: ring[62] pg=0xffffff8b09c82000 good=0
+S4A769C: ring[63] pg=0xffffff8b09c81000 good=0
+S4A769C: ring[64] pg=0xffffff8b09c80000 good=0
+S4A769C: ring[65] pg=0xffffff80d5d7f000 good=0
+S4A769C: ring[66] pg=0xffffff80d5d7e000 good=0
+S4A769C: ring[67] pg=0xffffff80d5d7d000 good=0
+S4A769C: ring[68] pg=0xffffff80d5d7c000 good=0
+S4A769C: ring[69] pg=0xffffff80d5d7b000 good=0
+S4A769C: ring[70] pg=0xffffff80d5d7a000 good=0
+S4A769C: ring[71] pg=0xffffff80d5d79000 good=0
+S4A769C: ring[72] pg=0xffffff80d5d78000 good=0
+S4A769C: ring[73] pg=0xffffff80d7267000 good=0
+S4A769C: ring[74] pg=0xffffff80d7266000 good=0
+S4A769C: ring[75] pg=0xffffff80d7265000 good=0
+S4A769C: ring[76] pg=0xffffff80d7264000 good=0
+S4A769C: ring[77] pg=0xffffff80d7263000 good=0
+S4A769C: ring[78] pg=0xffffff80d7262000 good=0
+S4A769C: ring[79] pg=0xffffff80d7261000 good=0
+S4A769C: ring[80] pg=0xffffff80d7260000 good=0
+S4A769C: ring[81] pg=0xffffff8a4951f000 good=1
+S4A769C: ring[82] pg=0xffffff8a4951e000 good=0
+S4A769C: ring[83] pg=0xffffff8a4951d000 good=0
+S4A769C: ring[84] pg=0xffffff8a4951c000 good=0
+S4A769C: ring[85] pg=0xffffff8a4951b000 good=0
+S4A769C: ring[86] pg=0xffffff8a4951a000 good=0
+S4A769C: ring[87] pg=0xffffff8a49519000 good=0
+S4A769C: ring[88] pg=0xffffff8a49518000 good=0
+S4A769C: ring[89] pg=0xffffff8b5d02f000 good=0
+S4A769C: ring[90] pg=0xffffff8b5d02e000 good=0
+S4A769C: ring[91] pg=0xffffff8b5d02d000 good=0
+S4A769C: ring[92] pg=0xffffff8b5d02c000 good=0
+S4A769C: ring[93] pg=0xffffff8b5d02b000 good=0
+S4A769C: ring[94] pg=0xffffff8b5d02a000 good=0
+S4A769C: ring[95] pg=0xffffff8b5d029000 good=0
+S4A769C: ring[96] pg=0xffffff8b5d028000 good=0
+S4A769C: ring[97] pg=0xffffff8bb71ff000 good=0
+S4A769C: ring[98] pg=0xffffff8bb71fe000 good=0
+S4A769C: ring[99] pg=0xffffff8bb71fd000 good=0
+S4A769C: ring[100] pg=0xffffff8bb71fc000 good=0
+S4A769C: ring[101] pg=0xffffff8bb71fb000 good=0
+S4A769C: ring[102] pg=0xffffff8bb71fa000 good=0
+S4A769C: ring[103] pg=0xffffff8bb71f9000 good=0
+S4A769C: ring[104] pg=0xffffff8bb71f8000 good=0
+S4A769C: ring[105] pg=0xffffff80bdd5f000 good=0
+S4A769C: ring[106] pg=0xffffff80bdd5e000 good=0
+S4A769C: ring[107] pg=0xffffff80bdd5d000 good=0
+S4A769C: ring[108] pg=0xffffff80bdd5c000 good=0
+S4A769C: ring[109] pg=0xffffff80bdd5b000 good=0
+S4A769C: ring[110] pg=0xffffff80bdd5a000 good=0
+S4A769C: ring[111] pg=0xffffff80bdd59000 good=0
+S4A769C: ring[112] pg=0xffffff80bdd58000 good=0
+S4A769C: ring[113] pg=0xffffff8a69c0f000 good=0
+S4A769C: ring[114] pg=0xffffff8a69c0e000 good=0
+S4A769C: ring[115] pg=0xffffff8a69c0d000 good=0
+S4A769C: ring[116] pg=0xffffff8a69c0c000 good=0
+S4A769C: ring[117] pg=0xffffff8a69c0b000 good=0
+S4A769C: ring[118] pg=0xffffff8a69c0a000 good=0
+S4A769C: ring[119] pg=0xffffff8a69c09000 good=0
+S4A769C: ring[120] pg=0xffffff8a69c08000 good=0
+S4A769C: ring[121] pg=0xffffff8974c47000 good=0
+S4A769C: ring[122] pg=0xffffff8974c46000 good=0
+S4A769C: ring[123] pg=0xffffff8974c45000 good=0
+S4A769C: ring[124] pg=0xffffff8974c44000 good=0
+S4A769C: ring[125] pg=0xffffff8974c43000 good=0
+S4A769C: ring[126] pg=0xffffff80a6f63000 good=0
+S4A769C: VERIFY attempt=0 target_idx=81 (np=127)
+S4A769C: TIMING phase3_done +9012ms
+S4A769C: CHECK PASS target_neighbour_is_our_pte_page
+S4A769C: ev32 ready (32 fields)
+S4A769C: A5: PA_ring=0xa4951f000 PA_pte=0xa49520000 PA_uhid=0xa84e30000 PTE_FLAGS_N=0xe8000000000f43
+S4A769C: A5 payload q0=0xffffffff q17=0xe8000a49520f43 q44=0xe8000a84e30f43 q255=0x1600000ca142fc3
+S4A769C: phase5: round32 target=81
+S4A769C: round32: attempt 0 S_m=0x195000 S_next=0x196000 hist_len=683
+S4A769C: round32: pre-trigger stats 2868/334288 (expect 2868/334288)
+S4A769C: round32: post-trigger stats 2869/334560 (expect 2869/334560)
+S4A769C: CHECK PASS round32_oob_stats
+S4A769C: TIMING round32_done +9143ms
+S4A769C: FOUND self-map region map=2 idx=3280 base=0x747e400000 pte0=0xffffffff
+S4A769C: CHECK PASS selfmap_region_found_32
+S4A769C: TIMING scan_found +9153ms
+S4A769C: phase7: verify PTE page via self-map at 0x747e411000
+S4A769C: selfmap: PTE[0]=0xffffffff [1]=0x1600000ca142fc3 [15]=0x1600000ca142fc3 [16]=0xffffffff [17]=0xe8000a49520f43 [18]=0x1600000ca142fc3 [44]=0xe8000a84e30f43 [256]=0xffffffff [300]=0xe8000a84e30f43 [511]=0x1600000ca142fc3
+S4A769C: CHECK PASS selfmap_full_page_verified
+S4A769C: mapped reads: PTE[300]->uhid+0x48=0xffffffff PTE[44]->uhid+0x48=0xffffffff (expect q0=0xffffffff)
+S4A769C: CHECK PASS selfmap_arbitrary_pa_mapping
+S4A769C: UMH enforce map: PTE[200]=PA_S(0xca19a000)
+S4A769C: UMH enforce pte readback=0xe80000ca19af43
+S4A769C: UMH enforce before=1
+S4A769C: UMH enforce set 0 readback=0
+S4A769C: UMH[TEST] map uhid pg1/2: PTE[70]=PA(0xa84e31000) PTE[80]=PA(0xa84e32000) (obj=0xffffff8a84e30000 base=0xffffff8a84e32500)
+S4A769C: UMH[TEST] pte readback k[70]=0xe8000a84e31f43 s[80]=0xe8000a84e32f43
+S4A769C: UMH[TEST] uhid report_wait.head=0xffffff8a84e312b8/0xffffff8a84e312b8 (expect 0xffffff8a84e312b8) running=0
+S4A769C: UMH[TEST] trigger: write UHID_GET_REPORT_REPLY id=1 to /dev/uhid (fd=7)
+S4A769C: UMH[TEST] trigger write rc=8 errno=0
+S4A769C: UMH[TEST] diag after trigger: report_running=0 running=1 work_data=0xffffff808196f405 work_func=0xffffffea956deb24 sub_complete=0xffffff8a84e32600
+S4A769C: UMH[TEST] marker: UMH_TEST_OK pid=1147 uid=0 euid=0 ctx=u:r:kernel:s0 argv0=/data/local/tmp/umh_test_helper argv1=/data/local/tmp/umh_test_marker.txt 
+S4A769C: UMH[TEST] restored (seen=1 slots=70/80)
+S4A769C: UMH enforce restored 1 readback=1
+S4A769C: UMH test result=0
+S4A769C: CHECK PASS umh_trigger_test
+S4A769C: phase9: self-map repair (512 entries -> PTE_zero, PTE[17] last)
+S4A769C: self-map repair stores done
+S4A769C: phase10: 99163 readback
+S4A769C: readback PTE[0] pte_zero_ok=1
+S4A769C: readback PTE[1] pte_zero_ok=1
+S4A769C: readback PTE[16] pte_zero_ok=1
+S4A769C: readback PTE[17] pte_zero_ok=1
+S4A769C: readback PTE[18] pte_zero_ok=1
+S4A769C: readback PTE[44] pte_zero_ok=1
+S4A769C: readback PTE[256] pte_zero_ok=1
+S4A769C: readback PTE[300] pte_zero_ok=1
+S4A769C: readback PTE[510] pte_zero_ok=1
+S4A769C: CHECK PASS selfmap_repair_verified_99163
+S4A769C: TIMING repair_readback +9303ms
+S4A769C: phase11: TLB flush + verify
+S4A769C: mprotect rc=0/0 errno=2
+S4A769C: post-repair reads: r0=0x0 r1=0x0 r16=0x0 rS=0x0 r44=0x0 r300=0x0
+S4A769C: CHECK PASS post_repair_reads_zero
+S4A769C: cleanup: start
+S4A769C: keeper: released send_rc=1 errno=2
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=0
+S4A769C: TIMING end +9406ms

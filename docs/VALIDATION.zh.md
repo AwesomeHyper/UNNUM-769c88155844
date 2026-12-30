@@ -456,3 +456,51 @@ d963014c5678be95ac2bf98650d56c1cd657652b8d73ea4671f496b32317c105  evidence/ksu_g
 ddd68795153c71cf01614eb7a80261415891b47cd84f63319abcc5ecf3ac0f8f  tools/fullpage769c.c
 bd436f5cdd769b4515c22af381075b778e08fb0134568907e467bddf28252fc7  tools/kread_batch.inc
 ```
+
+## 15. 门控补丁（KMI 推导/size/界校验/pause_retain/keeper）与内核域 UMH 通道（2026-12-30，boot `c685c386`，kernelsu 已 Live）
+
+- 门控补丁（`tools/ksu_gate.inc`，`tools/fullpage769c.c`）：
+  - KMI 动态推导：`kg_derive_kmi()` 从 `/proc/sys/kernel/osrelease` 解析
+    `6.18.21-android17-5-g…` → `android17-6.18-kg5`（FinaSU kg 5/6 分代，未知取 6），
+    失败回退硬编码；`kg_ksud_late_load` 用推导值传 `--kmi`；每次门控日志 `kmi derived=…`。
+  - libksud 大小校验：`kg_scan_app_libksud` 只接受 `size > 1MB` 的 `libksud.so`。
+  - slide 区间/对齐校验：`[0xf8fe00000, 0x2eafa00000)`、`0x200000` 对齐（来自 6.18.21 profile），
+    `slide_bounds_align` PASS。
+  - keeper：main 早期（任何页表破坏之前）fork 分离子进程，stdio→/dev/null、阻塞可捕获信号；
+    uhid 泄漏后经 `SCM_RIGHTS` 把 `g_uhid_fd` 交给 keeper 持有；cleanup 用 socket 字节 `'q'` 让
+    keeper 退出（门控 `setresuid(0)` 后 `kill(SIGKILL)` 会 EPERM）；主进程异常死亡时 keeper
+    收到 EOF 后 `pause()` 持续持 fd。`pause_retain()` 阻塞可捕获信号并 `pause()` 挂起，替换
+    “邻居损坏无自映射”路径的 `sleep(3600)` 循环。
+- 内核域 UMH 通道（`tools/ksu_umh.inc`，复用 CVE-2026-143204 umh-61821 布局）：
+  - 在 uhid `kmalloc-16k` 对象 slack（`struct uhid_device` 0x2410，obj 16KiB 对齐）`obj+0x2500`
+    构造假 `wait_queue_entry`（func=`aio_poll_wake+slide`）、假 `poll_iocb`（`work_scheduled=0`，
+    `work`@+0x40 即 `subprocess_info` 起点：`work.func=call_usermodehelper_exec_work+slide`、
+    `complete/path/argv/envp` 指向 slack 内字符串、`wait=0`，completion task_list 自环）。
+  - 备用自映射 PTE 槽（候选对 70/80、90/110、130/150、270/290，零优先+DSB/ISB+logmsg 屏障）
+    映射 uhid 页 1/2；写 `report_wait.head`→假 entry、`report_running=1/report_id=1/
+    report_type=10`、页 0 `running=1`；向 `/dev/uhid` 写 8 字节 `UHID_GET_REPORT_REPLY id=1`
+    → `uhid_report_wake_up` → `wake_up_interruptible(&report_wait)` → `aio_poll_wake(mask=0)` →
+    `schedule_work(&req->work)` → kworker `call_usermodehelper_exec_work` → `user_mode_thread`
+    （init_cred、无 seccomp、`u:r:kernel:s0`）执行 helper；等完成 marker 后恢复 uhid 字段与槽位。
+  - 实测（`evidence/ksu_gate_umh_trigger_test.log`）：`umh_test_helper` 由 UMH 启动，
+    `UMH_TEST_OK pid=… uid=0 euid=0 ctx=u:r:kernel:s0`，`RESULT fail_count=0`（8.4–9.4s 全程）。
+  - 实测（`evidence/ksu_gate_umh_helper_ksu.log`）：`umh_ksu_helper` 经 UMH 完整运行：
+    `KSUD_PATH=/data/app/…/me.yuki.fina-…/lib/arm64/libksud.so`、ksud 2.2.3、`KMI=android17-6.18-kg5`、
+    `ROOT_KEEPER=held`、`ksud debug mark refresh`/`feature set su_compat 1`/`debug info`、
+    `SU_KSUBIN_ID_OUT=uid=0(root) … context=u:r:kernel:s0`、`UNLOAD_GUARD=ok module=oplus_secure_guard_new`、
+    `ENFORCE_AFTER=1`、`RESULT=KSU_LIVE`、`KSU_HELPER_DONE`。
+  - 门控集成：`KSU_GATE_UMH=1` 且 kernelsu 未 Live 时，先触发 UMH helper（等 `KSU_HELPER_DONE`，
+    25s）→ 轮询 `/proc/modules` → 用已映射 selinux_state 重新置 enforcing=0 → 进入
+    `ksu_gate_tests`（此时 kernelsu 已 Live，通道 A 跳过）；已 Live 时只记录 skip
+    （`evidence/ksu_gate_L3_umh_channel.log`，34 CHECK PASS，`fail_count=0`，8.4s）。
+- 证据哈希：
+
+```
+f1ad9b477f66efb4a1e36e80c193fc861e0bc83613ac4dedd0d03ec5d69bd646  tools/ksu_gate.inc
+9d7c008f2c906ef33ab1c6253248e43126ff7aa111d9ad946778413d0946a8b3  tools/ksu_umh.inc
+9d5ec3d615770626a7aeb1d19cb90706e258a01cd25d1517673f86455d19d0bc  tools/fullpage769c.c
+69a98be283cd9e6323a4f63cd0f9ff098f4fa51e92c57e5cc8fdecefaa0962a8  tools/umh_test_helper.c
+ae9a58c54833fe06b8877ba3e909740a1468ea769479a52037100c4e9f4e9244  evidence/ksu_gate_L3_umh_channel.log
+979d762d3ae193574b1771d58a42c48b21ba322965912c155b58bc56d1cb92e1  evidence/ksu_gate_umh_trigger_test.log
+6ec50304779146911b31d196511c83bded37ba1943baec71c4a3f6dc71ca7a07  evidence/ksu_gate_umh_helper_ksu.log
+```

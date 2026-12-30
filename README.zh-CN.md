@@ -225,6 +225,16 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   `docs/VALIDATION.zh.md` §13）。确定性命中受 SHUFFLE_PAGE_ALLOCATOR/RCU_TABLE_FREE 限制未达成 100%
   （PTE 页 0/15 物理相邻）。
 
+- 门控补丁 + 内核域 UMH 通道（boot `c685c386`）：门控 KMI 由 osrelease 动态推导（`android17-6.18-kg5`，
+  FinaSU kg 5/6 分代）、libksud 加 >1MB 校验、slide 区间/对齐校验；main 早期 fork keeper 经
+  SCM_RIGHTS 持有 uhid fd（socket `'q'` 释放，异常死亡时 park 持 fd），`pause_retain` 阻塞信号
+  挂起。`tools/ksu_umh.inc` 复用 143204 umh-61821 布局：uhid `report_wait` 等待队列劫持
+  （假 wait_queue_entry + `aio_poll_wake` → `schedule_work(call_usermodehelper_exec_work)`，
+  假 subprocess_info 在 uhid kmalloc-16k slack）触发内核域 UMH helper；实测 `umh_test_helper`
+  以 `uid=0 ctx=u:r:kernel:s0` 运行，`umh_ksu_helper` 经 UMH 找到管理器 libksud 并 `RESULT=KSU_LIVE`
+  （`evidence/ksu_gate_umh_trigger_test.log`、`ksu_gate_umh_helper_ksu.log`）；门控 `KSU_GATE_UMH=1`
+  在 kernelsu 未 Live 时用该通道加载（`evidence/ksu_gate_L3_umh_channel.log`，`docs/VALIDATION.zh.md` §15）。
+
 - 大批量读修复 + 127 页 ring（boot `c685c386`）：发现 cc_b 批量读在任一地址字符串过长（无 NUL）时
   合成事件超过 ring 页上限（`max_data_size=4088`）被整条丢弃 → 改为空槽填地址 0、解析接受长度 0、
   `kb_read_raw_adapt` 失败二分重试（单槽失败标记 `olen=-1`，零页 PTE 不可能长串）；phase10 越页读

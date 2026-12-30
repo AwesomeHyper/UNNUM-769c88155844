@@ -27,6 +27,11 @@ $(OUTDIR):
 $(OUTDIR)/%: tools/%.c | $(OUTDIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $<
 
+# include-file dependencies (gate / batch-read / UMH / embedded symbol table)
+$(OUTDIR)/fullpage769c: tools/ksu_gate.inc tools/ksu_umh.inc tools/kread_batch.inc tools/ksu_syms_link.inc
+$(OUTDIR)/b3_769c: tools/ksu_gate.inc tools/ksu_syms_link.inc
+$(OUTDIR)/lpe769c: tools/ksu_gate.inc tools/ksu_syms_link.inc
+
 push: all
 	@for t in $(TOOLS); do \
 		$(ADB) push $(OUTDIR)/$$t $(DEVICE_DIR)/$$t && \

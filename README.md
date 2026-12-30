@@ -279,6 +279,18 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   successes (`evidence/ksu_gate_L3_fast5b_1/2/3.log`, `docs/VALIDATION.zh.md` §13). Deterministic 100%
   hit is bounded by SHUFFLE_PAGE_ALLOCATOR / RCU_TABLE_FREE (PTE pages 0/15 physically adjacent).
 
+- Gate patches + kernel-domain UMH channel (boot `c685c386`): gate KMI is derived from osrelease
+  (`android17-6.18-kg5`, FinaSU kg 5/6 split, hardcoded fallback), libksud scan requires >1MB,
+  slide is checked against `[0xf8fe00000, 0x2eafa00000)` / 0x200000 alignment. A keeper child is
+  forked early and holds the uhid fd via SCM_RIGHTS (released by socket byte `'q'`; parks holding
+  the fd if the parent dies), and `pause_retain` blocks catchable signals and parks instead of
+  exiting on uncertain PTE state. `tools/ksu_umh.inc` reuses the 143204 umh-61821 layout to hijack
+  uhid `report_wait` (fake wait_queue_entry + `aio_poll_wake` -> `schedule_work(call_usermodehelper_exec_work)`
+  with a fake subprocess_info in the uhid kmalloc-16k slack) and launch a kernel-domain UMH helper;
+  `umh_test_helper` runs as `uid=0 ctx=u:r:kernel:s0` and `umh_ksu_helper` reaches `RESULT=KSU_LIVE`
+  (`evidence/ksu_gate_umh_trigger_test.log`, `ksu_gate_umh_helper_ksu.log`). `KSU_GATE_UMH=1` uses
+  this channel when kernelsu is not Live (`evidence/ksu_gate_L3_umh_channel.log`, VALIDATION §15).
+
 - Batch-read fix + 127-page ring (boot `c685c386`): the cc_b synthetic event is dropped whole when
   `128 + sum(strlen(addr_i))` exceeds `max_data_size=4088` (any long NUL-free string). Fixed by
   padding unused slots with address 0, accepting zero-length fields, and splitting failed batches in
