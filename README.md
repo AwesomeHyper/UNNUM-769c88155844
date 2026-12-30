@@ -279,6 +279,19 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   successes (`evidence/ksu_gate_L3_fast5b_1/2/3.log`, `docs/VALIDATION.zh.md` §13). Deterministic 100%
   hit is bounded by SHUFFLE_PAGE_ALLOCATOR / RCU_TABLE_FREE (PTE pages 0/15 physically adjacent).
 
+- Batch-read fix + 127-page ring (boot `c685c386`): the cc_b synthetic event is dropped whole when
+  `128 + sum(strlen(addr_i))` exceeds `max_data_size=4088` (any long NUL-free string). Fixed by
+  padding unused slots with address 0, accepting zero-length fields, and splitting failed batches in
+  `kb_read_raw_adapt` (a single-slot failure is marked `olen=-1`: a zero-filled PTE page cannot have
+  long strings); phase10 readback moved from PTE[511] (offset 4095 crosses into the next page) to
+  PTE[510] with adaptive retry. `grow_kb=504` (127 pages, MAXP=128, 32-per-batch pg reads, 2-slot
+  per-page signature, retry = shrink+grow+spray_b without burning VA); `buffer_size_kb` is raised to
+  16387 KB if below 4000 pages and restored at cleanup. 127-page attempt0 hits 14/16 (p~4% per page;
+  10.5-14.3s, walk 5.6s + pg 1.3s + sig 1.1-2.1s), misses hit on attempt 1 (19.1s;
+  `evidence/ksu_gate_L3_bigring_1/2/retry.log`, `docs/VALIDATION.zh.md` §14). The deterministic F/K
+  pair + RCU-free scheme did not work: `rcu_nocbs=0-7` runs callbacks on unbound `rcuop/N` kthreads on
+  random CPUs ~1-2s late (`membarrier(GLOBAL)` does not help).
+
 ## Files
 
 - `tools/lpe769c.c`: full chain (Stage 4/5) — uhid leak, page-table spray, round1,

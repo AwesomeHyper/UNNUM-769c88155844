@@ -409,3 +409,41 @@ efa0fd75b0956bdee6b02ae26160dec7286203e67d3eb27aa0bab3c173d621c2  evidence/ksu_g
 628a3df84ed9960be8d549f2687dd020abe4d223b8fd5ed81ec04bf258f11c80  evidence/ksu_gate_L3_fast5b_2.log
 8d0405ac2a4caee50f7e608c84bd447cb78ab8327e448281b640adf246ed38b4  evidence/ksu_gate_L3_fast5b_3.log
 ```
+
+## 14. 大批量读修复、127 页 ring 与确定性 F/K 方案复盘（2026-12-30，boot `c685c386`，kernelsu 已 Live）
+
+- cc_b 批量读失败根因（fast5 的 `kb_batch: fail`）：合成事件探针 `trace_event_raw_event_synth` 计算
+  `fields_size = n_u64*8 + Σ fetch_store_strlen(addr_i)`（每串上限 `MAX_STRING_SIZE=PATH_MAX=4096`），
+  超过 `max_data_size = rb_subbuf_capacity - 8 = 4088` 时 `trace_event_buffer_reserve` 返回 NULL，整条
+  事件被静默丢弃（raw 页只剩 rss_stat 事件）。旧代码槽位用 `addrs[0]` 填充会放大字符串总长。
+  修复（`tools/kread_batch.inc`）：空槽填地址 0（`strnlen_user_nofault(0)` 失败→长度 0）；解析接受
+  `len==0` 字段；新增 `kb_read_raw_adapt` 失败二分重试，单槽仍失败标记 `olen=-1`（读不到意味着该地址
+  起 ≥~3950 字节无 NUL，不可能是零填充 PTE 页）；`KB_PRE_HOOK=ccs_hist_remove()` 清掉残留 cc_s hist；
+  kb_init 用 enable_event 软触发并立即 fault_page 预热（post trigger 清 SOFT_DISABLED）。
+  phase10 读回 PTE[511]（偏移 4095 跨页读到下一页长串）改为 PTE[510]，并对每批做 3 次 adaptive 重试。
+- 127 页 ring（`grow_kb=504`，`nr_pages=(504*1024+4079)/4080=127`；MAXP=128；pg 读按 32 分块；
+  签名改 2 槽/页：nb 低 4 字节 == pte_zero 低 4 字节 + nb+7 顶字节 0x01；8 页/批）。命中率随页数：
+  12 页 attempt0 ~50–60%，67 页 7/8（6.5–8s），127 页 14/16（12/12 系列 + 后 4 次 2 命中；每页好邻页
+  ~4%，实测每轮 4–7 个好页，`1-(1-p)^127≈99.5%` 理论上限，实际 ~90%）。127 页 attempt0 命中耗时
+  8.6–14.3s（走链 5.4–7.2s、pg 1.3–7.9s、sig 1.1–2.1s、其余 ~1.5s）；miss 时重试改为
+  shrink→grow→spray_b（不重喷 A，PTE 页保持映射，不烧 VA），attempt1 命中 19.1s。
+  `spray_n=6000`（96GB VA）好页数 3/1/2，未见提升 → 保持 3968。precheck 在 `buffer_size_kb` 对应
+  页数 <4000 时自动升到 16387KB，cleanup 恢复原值（从 1410 基线实测：升 16387 → 全链 fail_count=0 →
+  恢复 1410、synthetic_events 空、rss_stat enable=0）。
+- 确定性 F/K 方案（`fullpage769c_fast7`，未采用）：分配 2MB 对齐 F/K region 对（各 fault 2 页得 PTE
+  页），用 99163 读自身页表（`find_our_task`→`task->mm@0x698`→`mm->pgd@0x68`→PMD 表 PA 掩码
+  0x7ffffff000）找出「+0x1000 为另一个仍映射 PTE 页」的可释放页（pre-shrink + 1024 region 排空后
+  分配呈降序成对，127/256 可选；不排空时 0/128），munmap 后 RCU 延迟释放，再 grow 让 ring 取这些页。
+  实测失败根因：cmdline `rcu_nocbs=0-7` + `CONFIG_RCU_NOCB_CPU=y`，回调由非绑定 `rcuop/N` kthread
+  在随机 CPU 执行，释放延迟 1–2s；`membarrier(MEMBARRIER_CMD_GLOBAL)`（synchronize_rcu）无效；按
+  CPU 0–7 轮换 grow 仅 1/8 次命中（attempt8 命中，全链 fail_count=0，9.9s）。结论：`SHUFFLE_PAGE_ALLOCATOR`
+  + RCU 表释放下无法确定性单次 100%；采用 127 页 ring + 重试，单次 ~90%、两次内 ~100%。
+- 证据：
+
+```
+f66a4a8bb5053fcadbe30dce9c807facf08679764bbb0d3416440216276e3790  evidence/ksu_gate_L3_bigring_1.log
+a365b37b8d973e47330e58cff75be5d9d4975d0b408035c2257f0ab1edf09256  evidence/ksu_gate_L3_bigring_2.log
+4fde89785bd64b83b2ec9ecb626fcdc0a1dee503e3a3f54bba6bd2ac9b3d6b19  evidence/ksu_gate_L3_bigring_retry.log
+0e215e182aaf82772f0e8ce0c9f8ffd7ccb091398b9d7ffd4bdb8c06c9469ec2  tools/fullpage769c.c
+bd436f5cdd769b4515c22af381075b778e08fb0134568907e467bddf28252fc7  tools/kread_batch.inc
+```

@@ -1,0 +1,275 @@
+S4A769C: A5 start tid=18840 uid=2000 slide=0x2a15200000 pa_base=0xc7800000 spray=3968 spray_b=1024 target_cpu=6 read_cpu=5
+S4A769C: PRECHECK ok buffer=16387 (orig pages ~4112)
+S4A769C: phase0: uhid kmalloc leak (kmalloc enable was 0)
+S4A769C: kmalloc leak attempt 0: n=4096 found=1 ptr=0xffffff80c7698000 call_site=0xffffffea96180390
+S4A769C: uhid obj=0xffffff80c7698000 input_buf=0xffffff80c7698048
+S4A769C: CHECK PASS uhid_input_buf_kernel_ptr
+S4A769C: cc_s ready
+S4A769C: TIMING cc_s_ready +0ms
+S4A769C: TIMING kb_init +4ms
+S4A769C: shrink: buffer_size_kb=7
+
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: TIMING shrink +13ms
+S4A769C: grow: buffer_size_kb=506
+
+S4A769C: CHECK PASS grow_kb_set
+S4A769C: TIMING grow +15ms
+S4A769C: spray[B] done: regions=1024 base=0x7e72200000
+S4A769C: TIMING sprayB_done +17ms
+S4A769C: spray[A] done: regions=3968 base=0x7c82000000
+S4A769C: spray[A] done: regions=3968 base=0x7a91e00000
+S4A769C: spray[A] done: regions=3968 base=0x78a1c00000
+S4A769C: spray[A] done: regions=3968 base=0x76b1a00000
+S4A769C: spray[A] done: regions=3968 base=0x74c1800000
+S4A769C: spray[A] done: regions=3968 base=0x72d1600000
+S4A769C: spray[A] done: regions=3968 base=0x70e1400000
+S4A769C: spray[A] done: regions=3968 base=0x6ef1200000
+S4A769C: TIMING sprayA_done +98ms
+S4A769C: TIMING p3_kv +224ms
+S4A769C: TIMING p3_cpubuf +291ms
+S4A769C: kimage_vaddr=0xffffffea95200000 kimage_voffset=0xffffffe9cda00000
+S4A769C: derived slide=0x2a15200000 pa_base=0xc7800000 (args 0x2a15200000/0xc7800000)
+S4A769C: CHECK PASS slide_matches
+S4A769C: CHECK PASS pa_base_matches
+S4A769C: pte_zero=0x1600000ca142fc3
+S4A769C: nr_pages~127 (grow_kb=504 attempt=0)
+S4A769C: CHECK PASS nr_pages_ge3
+S4A769C: TIMING p3_bpwalk +6123ms
+S4A769C: TIMING p3_pg +7488ms
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: kb_batch: fail n=4096
+S4A769C: TIMING p3_sig +11552ms
+S4A769C: ring[0] pg=0xffffff8af837e000 good=0
+S4A769C: ring[1] pg=0xffffff8a991f9000 good=0
+S4A769C: ring[2] pg=0xffffff8b5c9f3000 good=0
+S4A769C: ring[3] pg=0xffffff8ab7a8f000 good=0
+S4A769C: ring[4] pg=0xffffff88d923f000 good=0
+S4A769C: ring[5] pg=0xffffff8b0e40c000 good=0
+S4A769C: ring[6] pg=0xffffff8bd5ec5000 good=0
+S4A769C: ring[7] pg=0xffffff8a6f58e000 good=0
+S4A769C: ring[8] pg=0xffffff8089294000 good=0
+S4A769C: ring[9] pg=0xffffff8b32410000 good=0
+S4A769C: ring[10] pg=0xffffff8aba7ea000 good=1
+S4A769C: ring[11] pg=0xffffff88995f5000 good=0
+S4A769C: ring[12] pg=0xffffff8af91a0000 good=0
+S4A769C: ring[13] pg=0xffffff8af91a7000 good=0
+S4A769C: ring[14] pg=0xffffff88ce1a7000 good=0
+S4A769C: ring[15] pg=0xffffff8ad2b9a000 good=0
+S4A769C: ring[16] pg=0xffffff8903fcd000 good=0
+S4A769C: ring[17] pg=0xffffff8ac58c2000 good=0
+S4A769C: ring[18] pg=0xffffff88c4ed4000 good=0
+S4A769C: ring[19] pg=0xffffff80c14fb000 good=1
+S4A769C: ring[20] pg=0xffffff8b231db000 good=0
+S4A769C: ring[21] pg=0xffffff8089097000 good=0
+S4A769C: ring[22] pg=0xffffff8bd413a000 good=0
+S4A769C: ring[23] pg=0xffffff8bc06d2000 good=0
+S4A769C: ring[24] pg=0xffffff8aab6e0000 good=0
+S4A769C: ring[25] pg=0xffffff809f160000 good=0
+S4A769C: ring[26] pg=0xffffff8a4fee5000 good=0
+S4A769C: ring[27] pg=0xffffff8b748ec000 good=0
+S4A769C: ring[28] pg=0xffffff89e8613000 good=0
+S4A769C: ring[29] pg=0xffffff88b7502000 good=0
+S4A769C: ring[30] pg=0xffffff8901932000 good=0
+S4A769C: ring[31] pg=0xffffff80c3f80000 good=0
+S4A769C: ring[32] pg=0xffffff8b1f401000 good=0
+S4A769C: ring[33] pg=0xffffff80caa99000 good=0
+S4A769C: ring[34] pg=0xffffff88a1d50000 good=0
+S4A769C: ring[35] pg=0xffffff89e1783000 good=0
+S4A769C: ring[36] pg=0xffffff8a3c803000 good=0
+S4A769C: ring[37] pg=0xffffff88ef297000 good=0
+S4A769C: ring[38] pg=0xffffff8a500db000 good=0
+S4A769C: ring[39] pg=0xffffff8b98d1b000 good=0
+S4A769C: ring[40] pg=0xffffff80c4e5b000 good=0
+S4A769C: ring[41] pg=0xffffff8ac3a33000 good=0
+S4A769C: ring[42] pg=0xffffff8a09868000 good=0
+S4A769C: ring[43] pg=0xffffff8add399000 good=0
+S4A769C: ring[44] pg=0xffffff8b09fed000 good=0
+S4A769C: ring[45] pg=0xffffff8b30722000 good=0
+S4A769C: ring[46] pg=0xffffff8b30d71000 good=0
+S4A769C: ring[47] pg=0xffffff88ac6b3000 good=0
+S4A769C: ring[48] pg=0xffffff8ba7628000 good=0
+S4A769C: ring[49] pg=0xffffff8a8140d000 good=0
+S4A769C: ring[50] pg=0xffffff8af91f0000 good=0
+S4A769C: ring[51] pg=0xffffff80d3e36000 good=0
+S4A769C: ring[52] pg=0xffffff897fe5d000 good=0
+S4A769C: ring[53] pg=0xffffff8a76d6b000 good=0
+S4A769C: ring[54] pg=0xffffff8aea6fe000 good=0
+S4A769C: ring[55] pg=0xffffff809ee69000 good=0
+S4A769C: ring[56] pg=0xffffff8b0d063000 good=0
+S4A769C: ring[57] pg=0xffffff8abd05a000 good=0
+S4A769C: ring[58] pg=0xffffff8922765000 good=0
+S4A769C: ring[59] pg=0xffffff88a9020000 good=0
+S4A769C: ring[60] pg=0xffffff8bd1818000 good=0
+S4A769C: ring[61] pg=0xffffff88970ae000 good=0
+S4A769C: ring[62] pg=0xffffff8a8c5cb000 good=0
+S4A769C: ring[63] pg=0xffffff8a26449000 good=0
+S4A769C: ring[64] pg=0xffffff8ae8949000 good=0
+S4A769C: ring[65] pg=0xffffff89e7fce000 good=0
+S4A769C: ring[66] pg=0xffffff8b1d803000 good=0
+S4A769C: ring[67] pg=0xffffff8ac1442000 good=0
+S4A769C: ring[68] pg=0xffffff899c28c000 good=0
+S4A769C: ring[69] pg=0xffffff8b27e4a000 good=0
+S4A769C: ring[70] pg=0xffffff891570d000 good=0
+S4A769C: ring[71] pg=0xffffff89a240f000 good=0
+S4A769C: ring[72] pg=0xffffff80c1500000 good=0
+S4A769C: ring[73] pg=0xffffff89100fd000 good=0
+S4A769C: ring[74] pg=0xffffff892cdd6000 good=0
+S4A769C: ring[75] pg=0xffffff895feb4000 good=0
+S4A769C: ring[76] pg=0xffffff8a0ed17000 good=0
+S4A769C: ring[77] pg=0xffffff89f63f0000 good=0
+S4A769C: ring[78] pg=0xffffff898c915000 good=0
+S4A769C: ring[79] pg=0xffffff8ae3ddb000 good=0
+S4A769C: ring[80] pg=0xffffff8b98d5d000 good=0
+S4A769C: ring[81] pg=0xffffff8bb2af7000 good=0
+S4A769C: ring[82] pg=0xffffff80f9f18000 good=0
+S4A769C: ring[83] pg=0xffffff8a77e33000 good=0
+S4A769C: ring[84] pg=0xffffff8a51cd3000 good=0
+S4A769C: ring[85] pg=0xffffff8892564000 good=0
+S4A769C: ring[86] pg=0xffffff88e971a000 good=0
+S4A769C: ring[87] pg=0xffffff8ae2285000 good=0
+S4A769C: ring[88] pg=0xffffff88b070f000 good=0
+S4A769C: ring[89] pg=0xffffff8b1874b000 good=1
+S4A769C: ring[90] pg=0xffffff8a76eec000 good=0
+S4A769C: ring[91] pg=0xffffff8afa2e9000 good=0
+S4A769C: ring[92] pg=0xffffff80c76b7000 good=0
+S4A769C: ring[93] pg=0xffffff88a835b000 good=0
+S4A769C: ring[94] pg=0xffffff80c14a1000 good=0
+S4A769C: ring[95] pg=0xffffff88f88d7000 good=0
+S4A769C: ring[96] pg=0xffffff8b4f2b8000 good=0
+S4A769C: ring[97] pg=0xffffff889f933000 good=0
+S4A769C: ring[98] pg=0xffffff8b5e5f7000 good=0
+S4A769C: ring[99] pg=0xffffff88f2a48000 good=0
+S4A769C: ring[100] pg=0xffffff80d6078000 good=0
+S4A769C: ring[101] pg=0xffffff897695e000 good=0
+S4A769C: ring[102] pg=0xffffff8ad7e85000 good=0
+S4A769C: ring[103] pg=0xffffff8bde719000 good=0
+S4A769C: ring[104] pg=0xffffff80bf263000 good=0
+S4A769C: ring[105] pg=0xffffff8a6d6e3000 good=0
+S4A769C: ring[106] pg=0xffffff8ab9a51000 good=0
+S4A769C: ring[107] pg=0xffffff80e2021000 good=0
+S4A769C: ring[108] pg=0xffffff8ad79a6000 good=0
+S4A769C: ring[109] pg=0xffffff8b1ed28000 good=0
+S4A769C: ring[110] pg=0xffffff89a8fae000 good=0
+S4A769C: ring[111] pg=0xffffff89a2583000 good=0
+S4A769C: ring[112] pg=0xffffff8b9b9d3000 good=0
+S4A769C: ring[113] pg=0xffffff899fd49000 good=0
+S4A769C: ring[114] pg=0xffffff80834a2000 good=0
+S4A769C: ring[115] pg=0xffffff8a1e41c000 good=0
+S4A769C: ring[116] pg=0xffffff8b37da4000 good=0
+S4A769C: ring[117] pg=0xffffff88f9b48000 good=0
+S4A769C: ring[118] pg=0xffffff8ba033f000 good=0
+S4A769C: ring[119] pg=0xffffff8afe5e7000 good=0
+S4A769C: ring[120] pg=0xffffff80ab1b7000 good=0
+S4A769C: ring[121] pg=0xffffff80e980a000 good=0
+S4A769C: ring[122] pg=0xffffff88a8e8c000 good=0
+S4A769C: ring[123] pg=0xffffff8adf8d1000 good=0
+S4A769C: ring[124] pg=0xffffff88d35d9000 good=0
+S4A769C: ring[125] pg=0xffffff89491ef000 good=0
+S4A769C: ring[126] pg=0xffffff895dec2000 good=1
+S4A769C: VERIFY attempt=0 target_idx=126 (np=127)
+S4A769C: TIMING phase3_done +11553ms
+S4A769C: CHECK PASS target_neighbour_is_our_pte_page
+S4A769C: ev32 ready (32 fields)
+S4A769C: A5: PA_ring=0x95dec2000 PA_pte=0x95dec3000 PA_uhid=0xc7698000 PTE_FLAGS_N=0xe8000000000f43
+S4A769C: A5 payload q0=0xffffffff q17=0xe800095dec3f43 q44=0xe80000c7698f43 q255=0x1600000ca142fc3
+S4A769C: phase5: round32 target=126
+S4A769C: round32: attempt 0 S_m=0x1c5000 S_next=0x1c6000 hist_len=685
+S4A769C: round32: pre-trigger stats 4443/517888 (expect 4443/517888)
+S4A769C: round32: post-trigger stats 4444/518160 (expect 4444/518160)
+S4A769C: CHECK PASS round32_oob_stats
+S4A769C: TIMING round32_done +11684ms
+S4A769C: FOUND self-map region map=6 idx=16 base=0x72d3600000 pte0=0xffffffff
+S4A769C: CHECK PASS selfmap_region_found_32
+S4A769C: TIMING scan_found +11702ms
+S4A769C: phase7: verify PTE page via self-map at 0x72d3611000
+S4A769C: selfmap: PTE[0]=0xffffffff [1]=0x1600000ca142fc3 [15]=0x1600000ca142fc3 [16]=0xffffffff [17]=0xe800095dec3f43 [18]=0x1600000ca142fc3 [44]=0xe80000c7698f43 [256]=0xffffffff [300]=0xe80000c7698f43 [511]=0x1600000ca142fc3
+S4A769C: CHECK PASS selfmap_full_page_verified
+S4A769C: mapped reads: PTE[300]->uhid+0x48=0xffffffff PTE[44]->uhid+0x48=0xffffffff (expect q0=0xffffffff)
+S4A769C: CHECK PASS selfmap_arbitrary_pa_mapping
+S4A769C: KSUGATE[L3] selfmap escalate: PTE[100]=PA_K(0xca191000) PTE[200]=PA_S(0xca19a000)
+S4A769C: KSUGATE[L3] pte readback k[100]=0xe80000ca191f43 s[200]=0xe80000ca19af43
+S4A769C: KSUGATE[L3] slots[PTE 100/200] c0=0xffffffea95427b6c c1=0xffffffea9544e554 c2=0xffffffea952b4964 c3=0xffffffea9544d94c s0=0xffffffea9551c5e4 s1=0xffffffea95b34150 s2=0xffffffea958993b0 enf=1
+S4A769C: KSUGATE CHECK PASS selfmap_slots_match_expected
+S4A769C: KSUGATE[L3] capset rc=0 errno=95
+S4A769C: KSUGATE[L3] setresuid(0,0,0) rc=0 errno=95 uid=0 euid=0
+S4A769C: KSUGATE CHECK PASS uid_is_0
+S4A769C: KSUGATE[L3] start uid=0 euid=0 enforce=0 slide=0x2a15200000 dir=/data/local/tmp/ksu_gate
+S4A769C: KSUGATE CHECK PASS gate_enforcing_0
+S4A769C: KSUGATE fast: syms.txt written=240 badrange=0 (skip kallsyms) path=/data/local/tmp/ksu_gate/syms.txt
+S4A769C: KSUGATE CHECK PASS syms_written
+S4A769C: KSUGATE osrelease=6.18.21-android17-5-g5489049a8442-ab16881216-4k
+S4A769C: KSUGATE ko_patch exit=0 PATCHED=240 MISSING=0 loglen=146
+S4A769C: KSUGATE CHECK PASS ko_patch_ok
+S4A769C: KSUGATE patched.ko read=0 size=550228 und=0 vermagic_exact=1
+S4A769C: KSUGATE CHECK PASS patched_ko_valid
+S4A769C: KSUGATE kernelsu already live before late-load [kernelsu 311296 2 - Live 0x0000000000000000 (O)] (skip ksud late-load)
+S4A769C: KSUGATE CHECK PASS ksud_late_load_live
+S4A769C: KSUGATE re-assert enforcing=0 after channel A (readback=0)
+S4A769C: KSUGATE init_module(manager_patched) rc=-1 errno=17 (File exists) kernelsu_live=1 [kernelsu 311296 2 - Live 0x0000000000000000 (O)]
+S4A769C: KSUGATE CHECK PASS init_manager_patched_gate
+S4A769C: KSUGATE CHECK PASS kernelsu_live
+S4A769C: KSUGATE init_module(lko) rc=-1 errno=17 (File exists) kernelsu_live=1 [kernelsu 311296 2 - Live 0x0000000000000000 (O)]
+S4A769C: KSUGATE CHECK PASS init_lko_gate
+S4A769C: KSUGATE CHECK PASS kernelsu_live_after
+S4A769C: KSUGATE init_module(t769c) rc=0 errno=0 (Success)
+S4A769C: KSUGATE CHECK PASS init_t769c_loaded
+S4A769C: KSUGATE t769c state=1 sysfs=1 [t769c 8192 0 - Live 0x0000000000000000]
+S4A769C: KSUGATE CHECK PASS t769c_live
+S4A769C: KSUGATE delete_module(t769c) rc=0 errno=0 (Success) state_after=0
+S4A769C: KSUGATE CHECK PASS t769c_deleted
+S4A769C: KSUGATE iomem Kernel code:   c7800000-c9a0ffff : Kernel code
+S4A769C: KSUGATE iomem read rc=0 len=9047 kcode_nonzero=1
+S4A769C: KSUGATE CHECK PASS iomem_real_addrs
+S4A769C: KSUGATE pagemap va=0x7f752a3000 present=1 pfn=0xab7285 struct_page=0xfffffffeeadca140
+S4A769C: KSUGATE CHECK PASS pagemap_pfn
+S4A769C: KSUGATE bpf(BPF_MAP_CREATE ARRAY) fd=7 errno=0 (Success)
+S4A769C: KSUGATE CHECK PASS bpf_map_create
+S4A769C: KSUGATE[L3] done fail=0
+S4A769C: KSUGATE CHECK PASS static_call_keys_restored
+S4A769C: KSUGATE[L3] error_log truncate fd=7 errno=0
+S4A769C: KSUGATE CHECK PASS enforcing_restored_1
+S4A769C: CHECK PASS ksu_gate_all
+S4A769C: TIMING gate_done +11798ms
+S4A769C: phase9: self-map repair (512 entries -> PTE_zero, PTE[17] last)
+S4A769C: self-map repair stores done
+S4A769C: phase10: 99163 readback
+S4A769C: readback PTE[0] pte_zero_ok=1
+S4A769C: readback PTE[1] pte_zero_ok=1
+S4A769C: readback PTE[16] pte_zero_ok=1
+S4A769C: readback PTE[17] pte_zero_ok=1
+S4A769C: readback PTE[18] pte_zero_ok=1
+S4A769C: readback PTE[44] pte_zero_ok=1
+S4A769C: readback PTE[256] pte_zero_ok=1
+S4A769C: readback PTE[300] pte_zero_ok=1
+S4A769C: readback PTE[510] pte_zero_ok=1
+S4A769C: CHECK PASS selfmap_repair_verified_99163
+S4A769C: TIMING repair_readback +11942ms
+S4A769C: phase11: TLB flush + verify
+S4A769C: mprotect rc=0/0 errno=0
+S4A769C: post-repair reads: r0=0x0 r1=0x0 r16=0x0 rS=0x0 r44=0x0 r300=0x0
+S4A769C: CHECK PASS post_repair_reads_zero
+S4A769C: cleanup: start
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=0
+S4A769C: TIMING end +12081ms

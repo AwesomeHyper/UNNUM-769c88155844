@@ -225,6 +225,16 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   `docs/VALIDATION.zh.md` §13）。确定性命中受 SHUFFLE_PAGE_ALLOCATOR/RCU_TABLE_FREE 限制未达成 100%
   （PTE 页 0/15 物理相邻）。
 
+- 大批量读修复 + 127 页 ring（boot `c685c386`）：发现 cc_b 批量读在任一地址字符串过长（无 NUL）时
+  合成事件超过 ring 页上限（`max_data_size=4088`）被整条丢弃 → 改为空槽填地址 0、解析接受长度 0、
+  `kb_read_raw_adapt` 失败二分重试（单槽失败标记 `olen=-1`，零页 PTE 不可能长串）；phase10 越页读
+  PTE[511]→PTE[510] 并加重试。`grow_kb=504`（127 页，MAXP=128、32/批 pg 读、2 槽/页签名、重试改为
+  shrink→grow→spray_b 不再烧 VA）；`buffer_size_kb<4000 页时自动升到 16387 并在 cleanup 恢复原值`。
+  实测 127 页 attempt0 命中 14/16（每页 ~4% 好邻页；12/12 系列 10.5–14.3s，含走链 5.6s + pg 1.3s +
+  sig 1.1–2.1s），miss 时 attempt1 命中（19.1s，`evidence/ksu_gate_L3_bigring_1/2/retry.log`，
+  `docs/VALIDATION.zh.md` §14）。F/K 相邻对 + RCU 释放的确定性方案未成：`rcu_nocbs=0-7` 使回调由
+  非绑定的 `rcuop/N` kthread 在随机 CPU 执行、延迟 1–2s（`membarrier(GLOBAL)` 无效）。
+
 ## 文件
 
 - `tools/lpe769c.c`：全链（Stage 4/5）—— uhid 泄露、页表喷射、round1、key 改写、cred 读/写、
