@@ -338,7 +338,9 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   one constant-expression hist, 8-thread parallel PTE spray, page-0 signal scan, UMH
   kernel-domain helper gate in parallel with repair/cleanup; 2.2.3 kg5 module). Clean-boot
   full chain 273 ms (exploit to uid 0: 14.5 ms; module init 193 ms; cleanup 71 ms); UMH
-  parallel gate live validation 129 ms. See `docs/FAST_CHAIN.zh.md`.
+  parallel gate live validation 129 ms; clean-boot UMH + 2.2.3 module 456.9 ms (helper
+  `init_module rc=0 live=1`, module init ~350–420 ms dominates; KernelSU 33475 matches FinaSU
+  v2.2.3, "kernel needs update" warning gone). See `docs/FAST_CHAIN.zh.md`.
 - `docs/STATIC_CHECK.zh.md`: static check (source, arithmetic, device binary,
   reachability).
 - `docs/DESIGN.zh.md`: full LPE design (geometry, payload, escalation, repair,

@@ -5,7 +5,7 @@
 
 - 日期：2026-12-30
 - 设备：OnePlus 16（PYB110），Android 17，`6.18.21-android17-5-g5489049a8442-ab16881216-4k`，4 KiB 页，VA_BITS=39，SELinux Enforcing，`panic_on_oops=1`，`panic_on_rcu_stall=1`
-- 状态：**已验证**。干净 boot 完整链路（Shell → uid 0 → KernelSU Live → 修复/清理）`fail_count=0`，总耗时 **273 ms**（其中 769c 利用段到 uid 0 仅 **14.5 ms**，`init_module` 占 193 ms，清理 71 ms）；UMH 并行门控在 live boot 验证通过（**129 ms**，`init_module` 走 EEXIST 分支），干净 boot 的 2.2.3 模块加载待重启后执行。
+- 状态：**已验证**。干净 boot 完整链路（Shell → uid 0 → KernelSU Live → 修复/清理）`fail_count=0`：进程内门控（旧 33168 模块）总耗时 **273 ms**（其中 769c 利用段到 uid 0 仅 **14.5 ms**，`init_module` 占 193 ms，清理 71 ms）；UMH 并行门控在 live boot 验证通过（**129 ms**，`init_module` 走 EEXIST 分支），并在干净 boot（`14760fc2`）以 **2.2.3 kg5 模块**实测通过：总 **456.9 ms**（利用到 uid 0 21.0 ms，helper 启动 +35.4 ms，keys 恢复/修复 36.5 ms，清理完成 117.5 ms，helper `init_module rc=0 live=1 ok=1` 于 456.4 ms 完成，模块自身 init ~350–420 ms 为主导开销）；FinaSU v2.2.3（33475-7）显示「工作中 · 越狱模式」，内核完整版本 `v2.2.3-b044a462@HEAD`，「需要更新内核」警告已消除。
 - 目标：在不动内核模块代码的前提下，把完整链路从秒级（旧 v11/B3 约 2.5 s）压到毫秒级，并保证单次成功率与设备收尾干净。
 
 ---
@@ -30,6 +30,18 @@
 | enforcing=1 + 收尾 | 273.3 ms | `RESULT fail_count=0` |
 
 UMH 并行门控（live boot 验证，`evidence/ksu_gate_fast769c_umh_live_129ms.log`）：`init_module` 由内核域 UMH helper 执行（真实 init_cred，无需 capable 旁路），父进程在 helper 启动后立即恢复 keys、修复 PTE、清理（71 ms），与模块 init 并行；live boot 下 `init_module` 返回 EEXIST（旧模块已 Live），总 129 ms。
+
+UMH 并行门控（干净 boot + 2.2.3 kg5 模块，`evidence/ksu_gate_fast769c_cleanboot_223_umh.log`）：
+
+| 阶段 | 结束时刻 (µs) | 说明 |
+|---|---|---|
+| 启动/预检/keeper/泄漏/hist/shrink/并行喷射/grow+spray_b | 11.8 ms | 同前；本次 oracle 第 4 次重试（probe 2）命中 |
+| oracle HIT + 旋转 + 写轮 + 扫描 + 键槽校验 + 提权 | 21.0 ms | slide=0x1413e00000；scan HIT map=12 idx=0 |
+| UMH 触发 + helper `KSU_HELPER_START` | 35.4 ms | 触发写入后 ~14 ms helper 启动（写 `report_wait.head` 校验通过） |
+| 恢复 keys + 修复轮 + mprotect 校验 | 36.5 ms | 1.1 ms，与 helper 并行 |
+| 清理（hist O_TRUNC + 两个 enable_event + 缓冲 + reset + error_log） | 117.5 ms | 81 ms，与 helper 并行 |
+| helper `KSU_HELPER_DONE rc=0 errno=0 live=1 ok=1` | 456.4 ms | 2.2.3 模块自身 init ~350–420 ms（不修改模块） |
+| enforcing=1 + 收尾 | 456.9 ms | `RESULT fail_count=0`；`gate path: umh-parallel` |
 
 ## 2. 设计要点
 
@@ -115,11 +127,12 @@ UMH 并行门控（live boot 验证，`evidence/ksu_gate_fast769c_umh_live_129ms
 | NOLOAD #4（清理顺序修正后） | `evidence/ksu_gate_fast769c_noload_4.log` | `fail_count=0`，无 dance，总 86.7 ms（pre 14.5 + 清理 71） |
 | 完整链路（干净 boot，进程内门控） | `evidence/ksu_gate_fast769c_full_cleanboot_273ms.log` | `fail_count=0`；`init_module rc=0`（193 ms）；kernelsu Live；`su -c id` → `uid=0 u:r:ksu:s0`；error_log=0；enforce=1；buffer=1410；trigger/synthetic 干净；dmesg 无 WARN/BUG/oops/bad page |
 | UMH 并行门控（live boot） | `evidence/ksu_gate_fast769c_umh_live_129ms.log` | `fail_count=0`；`UMH report_wait.head` 校验通过；helper `KSU_HELPER_START`→`KSU_HELPER_DONE rc=-1 errno=17 live=1 ok=1`（EEXIST，旧模块已 Live）；keys 恢复/修复/清理与 helper 并行；总 129 ms |
+| 干净 boot 完整链路（UMH 并行门控，2.2.3 kg5 模块，boot `14760fc2`） | `evidence/ksu_gate_fast769c_cleanboot_223_umh.log` | `fail_count=0`；总 456.9 ms；helper `KSU_HELPER_DONE rc=0 errno=0 live=1 ok=1`；`/proc/modules` kernelsu Live；dmesg `KernelSU version: v2.2.3-b044a462@HEAD`；`ksud debug version` → 33475；`su -c id` → uid 0 `u:r:ksu:s0`；error_log=0；enforce=1；buffer=1410；trigger/synthetic 干净；FinaSU v2.2.3（33475-7）显示「工作中 · 越狱模式」，无「需要更新内核」 |
 
 ## 5. 限制与残余风险
 
-- `init_module` 的 193 ms 来自模块自身初始化（BTF/符号解析、/data/app 管理器扫描约 92 ms、其他初始化约 90 ms），按要求不修改模块，故为固定开销；清理的 ~60 ms 主要来自内核 `synchronize_rcu_tasks_trace`（每次 trigger 移除一次）。
-- 2.2.3 kg5 模块需在干净 boot（kernelsu 未加载）下经本链路加载；当前 boot 已加载旧 33168 模块，替换需重启设备。
+- `init_module` 的耗时来自模块自身初始化：旧 33168 模块 193 ms（BTF/符号解析、/data/app 管理器扫描约 92 ms、其他初始化约 90 ms）；2.2.3 kg5 模块约 350–420 ms（dmesg 中 `shell is allowed at init!` → `hook_manager: ksu_hook_manager_init called` → `Searching manager...` → `Search manager finished` → `Permissive SELinux, enforcing`，管理器扫描约 110 ms）。按要求不修改模块，故为固定开销；清理的 ~60–80 ms 主要来自内核 `synchronize_rcu_tasks_trace`（每次 trigger 移除一次），且与 helper 的 `init_module` 并行，不占关键路径。
+- 2.2.3 kg5 模块已在干净 boot（`14760fc2`，kernelsu 未加载）下经本链路 UMH 并行门控加载成功（版本 33475 与 FinaSU 管理器匹配，警告消除）。
 - 物理邻居为 PTE 页的命中依赖分配器状态；整周期未命中可重试（30/30 采样成功），扫描失败时挂起而不退出。
 - oracle 4 字节签名固有可与其他进程 PTE 页碰撞（概率极低），键槽校验与扫描兜底。
 

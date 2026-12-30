@@ -274,7 +274,9 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   最快完整链路（单合成事件 `ev long[] st; char[] s` 兼作 oracle 与写、单条常量表达式 hist、
   8 线程并行 PTE 喷射、page0 信号扫描、UMH 内核域 helper 并行门控与修复/清理、2.2.3 kg5 模块）。
   干净 boot 完整链路 273 ms（利用到 uid 0 为 14.5 ms，模块 init 193 ms，清理 71 ms）；
-  UMH 并行门控 live 验证 129 ms。详见 `docs/FAST_CHAIN.zh.md`。
+  UMH 并行门控 live 验证 129 ms；干净 boot UMH + 2.2.3 模块 456.9 ms（helper
+  `init_module rc=0 live=1`，模块自身 init ~350–420 ms 为主导；KernelSU 33475 匹配 FinaSU
+  v2.2.3，「需要更新内核」警告消除）。详见 `docs/FAST_CHAIN.zh.md`。
 - `docs/STATIC_CHECK.zh.md`：静态核对（源码、算术、设备二进制、可达性）。
 - `docs/DESIGN.zh.md`：完整 LPE 设计（几何、载荷、提权、修复、风险、阶段、常量）。
 - `docs/LPE_ROUTES_KERNELSU_AND_PRIMITIVES_20261230.zh-CN.md`：原语扩展 P1–P15、LPE 路线

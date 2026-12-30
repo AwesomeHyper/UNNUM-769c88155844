@@ -560,6 +560,7 @@ patch+`init_module`；使用从 `ksud 2.2.3` 提取的 `android17-6.18-kg5_kerne
 | NOLOAD 验证（4 次） | `evidence/ksu_gate_fast769c_noload_1..4.log` | 利用→扫描→键槽校验→提权→修复→清理全通；#4 总 86.7 ms（pre 14.5 + 清理 71） |
 | 干净 boot 完整链路（进程内门控，旧 33168 模块） | `evidence/ksu_gate_fast769c_full_cleanboot_273ms.log` | `fail_count=0`；pre 14.5 ms；`init_module` 193 ms（模块自身 init）；清理 71 ms；总 273 ms；kernelsu Live、`su -c id` = uid 0 `u:r:ksu:s0`、error_log=0、enforce=1、buffer=1410、dmesg 无异常 |
 | UMH 并行门控（live boot，2.2.3 模块 EEXIST） | `evidence/ksu_gate_fast769c_umh_live_129ms.log` | `fail_count=0`；helper `KSU_HELPER_START`→`KSU_HELPER_DONE rc=-1 errno=17 live=1 ok=1`；总 129 ms |
+| 干净 boot 完整链路（UMH 并行门控，2.2.3 kg5 模块，boot `14760fc2`） | `evidence/ksu_gate_fast769c_cleanboot_223_umh.log` | `fail_count=0`；总 456.9 ms（利用到 uid 0 21.0 ms；helper 启动 +35.4 ms；keys 恢复/修复 36.5 ms；清理完成 117.5 ms；helper `KSU_HELPER_DONE rc=0 errno=0 live=1 ok=1` 于 456.4 ms，模块自身 init ~350–420 ms）；`/proc/modules` kernelsu Live；dmesg `KernelSU version: v2.2.3-b044a462@HEAD`；`ksud debug version` → Kernel Version 33475；`su -c id` → uid 0 `u:r:ksu:s0`；error_log=0；enforce=1；buffer=1410；trigger/synthetic 干净；FinaSU v2.2.3（33475-7）显示「工作中 · 越狱模式」、内核完整版本 `v2.2.3-b044a462@HEAD`，「需要更新内核」警告已消除 |
 
 哈希：
 
@@ -567,8 +568,9 @@ patch+`init_module`；使用从 `ksud 2.2.3` 提取的 `android17-6.18-kg5_kerne
 dac04d4012b0ca7ab1fc5e7a6f256aaba5dec2eac5a203c153ce21a72f8c4e53  tools/fast769c.c
 8291f2740c8f4048547db6bba88f50b063f7416eab86102740c1cbf6f3ddc86f  tools/fast769c_helper.c
 195aba31f0135d38b844b1618222afb3e6c3b43a235009bedce207bb393e368b  tools/ksu_syms_link_kg5_223.inc
-742cfcd19aba74aba062d6ba4577550b271a36dd2c0f690635ae83c31b4cbaed  docs/FAST_CHAIN.zh.md
+8189ee8e1c1b5c0c25242cbf58a43f8d48de980ba1ac4c0e3a39cc95d09f98c7  docs/FAST_CHAIN.zh.md
 66b1114ef0364354ed6a3cfa913a7c992eedb42e5fb461d7ceb7ca27dfe060e2  evidence/ksu_gate_fast769c_full_cleanboot_273ms.log
 262df4943d0fc5a4b73d680d3c20c1a1a694fd4effd3bbec8d9b5d07bc556fa0  evidence/ksu_gate_fast769c_umh_live_129ms.log
 e88826b03eb96eb3d80a4f74a7e4d6bbef6781abd01ba04472022329164536a7  evidence/ksu_gate_fast769c_noload_4.log
+97fad4e347c4027dd83d0d139889555bb49d7e77ad9be28904b12b942d9992c3  evidence/ksu_gate_fast769c_cleanboot_223_umh.log
 ```
