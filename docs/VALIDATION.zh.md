@@ -438,12 +438,21 @@ efa0fd75b0956bdee6b02ae26160dec7286203e67d3eb27aa0bab3c173d621c2  evidence/ksu_g
   在随机 CPU 执行，释放延迟 1–2s；`membarrier(MEMBARRIER_CMD_GLOBAL)`（synchronize_rcu）无效；按
   CPU 0–7 轮换 grow 仅 1/8 次命中（attempt8 命中，全链 fail_count=0，9.9s）。结论：`SHUFFLE_PAGE_ALLOCATOR`
   + RCU 表释放下无法确定性单次 100%；采用 127 页 ring + 重试，单次 ~90%、两次内 ~100%。
+- 小 ring 重试：`grow_kb<128` 时仍走完整重排（shrink→grow→spray_b→8CPU 全量 spray），大 ring 走
+  shrink→grow→spray_b；自动升 buffer 的 orig_pages 检查改用工作值（修复 1410 基线被误判
+  "ring too small"）。
+- 快速门控 vs 完整门控对照（同 boot，1410 基线自动升 16387 并恢复）：两次均 attempt0 命中、
+  `fail_count=0`；`syms.txt` 240 行逐字节相同（diff_rc=0）；快速门控 `syms.txt written=240
+  badrange=0 (skip kallsyms)`、`ko_patch PATCHED=240 MISSING=0`，8.77s（完整门控 11.9s，kallsyms 读
+  多 ~3.1s）。干净 boot（kernelsu 未加载）下的通道 A late-load + 快速门控仍需重启后复测。
 - 证据：
 
 ```
 f66a4a8bb5053fcadbe30dce9c807facf08679764bbb0d3416440216276e3790  evidence/ksu_gate_L3_bigring_1.log
 a365b37b8d973e47330e58cff75be5d9d4975d0b408035c2257f0ab1edf09256  evidence/ksu_gate_L3_bigring_2.log
 4fde89785bd64b83b2ec9ecb626fcdc0a1dee503e3a3f54bba6bd2ac9b3d6b19  evidence/ksu_gate_L3_bigring_retry.log
-0e215e182aaf82772f0e8ce0c9f8ffd7ccb091398b9d7ffd4bdb8c06c9469ec2  tools/fullpage769c.c
+d963014c5678be95ac2bf98650d56c1cd657652b8d73ea4671f496b32317c105  evidence/ksu_gate_L3_bigring_fastgate.log
+5bd6714c650b4c88e5197f52e464abd2f5cb7a3d4ca62024c58fde02ac906149  evidence/ksu_gate_L3_bigring_fullgate.log
+ddd68795153c71cf01614eb7a80261415891b47cd84f63319abcc5ecf3ac0f8f  tools/fullpage769c.c
 bd436f5cdd769b4515c22af381075b778e08fb0134568907e467bddf28252fc7  tools/kread_batch.inc
 ```
