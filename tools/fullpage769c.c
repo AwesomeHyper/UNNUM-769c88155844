@@ -1289,6 +1289,33 @@ int main(int argc, char **argv) {
                (unsigned long long)u0, (unsigned long long)u1, (unsigned long long)q[0]);
         check(u0 == q[0] && u1 == q[0], "selfmap_arbitrary_pa_mapping");
     }
+    if (getenv("SELINUX_DEC_TEST")) {
+        /* Single -1 write test: mirrors sock_rmem_free's atomic_sub(1) on the
+         * 32-bit word holding selinux_state.enforcing (0x101 -> 0x100: byte0
+         * enforcing 1->0, byte1 initialized stays 1).  Opens the permissive
+         * window with ONE decrement, then restores the word. */
+        volatile uint8_t *ef = umh_enf_byte(pte, region, g_pa_base, PTE_FLAGS_N, 200);
+        volatile uint32_t *w = (volatile uint32_t *)((uintptr_t)ef & ~(uintptr_t)3);
+        uint32_t before = *w;
+        long ev0 = -1, ev1 = -1, ev2 = -1;
+        kg_read_int_file("/sys/fs/selinux/enforce", &ev0);
+        __atomic_fetch_sub(w, 1, __ATOMIC_RELAXED);   /* one 32-bit -1 (ldaddal) */
+        kg_dsb_ish();
+        uint32_t after = *w;
+        kg_read_int_file("/sys/fs/selinux/enforce", &ev1);
+        logmsg("SELINUX_DEC_TEST word before=0x%x enforce=%ld -> after=0x%x enforce=%ld",
+               before, ev0, after, ev1);
+        __atomic_store_n(w, before, __ATOMIC_RELAXED);
+        kg_dsb_ish();
+        kg_read_int_file("/sys/fs/selinux/enforce", &ev2);
+        logmsg("SELINUX_DEC_TEST restored word=0x%x enforce=%ld", before, ev2);
+        /* word layout: byte0 enforcing, byte1 initialized, bytes2+ policycap[];
+         * before 0x01010101 -> after 0x01010100 (only byte0 changes). */
+        check((before & 0xffu) == 1u && after == before - 1u && (after & 0xffu) == 0u &&
+              ev0 == 1 && ev1 == 0 && ev2 == 1,
+              "selinux_single_dec_permissive");
+        pte[200] = 0; kg_dsb_ish(); kg_isb();
+    }
     if (getenv("KSU_UMH_TEST")) {
         const char *uh = getenv("KSU_UMH_HELPER");
         const char *um = getenv("KSU_UMH_MARKER");

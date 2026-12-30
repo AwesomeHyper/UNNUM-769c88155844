@@ -1,0 +1,107 @@
+S4A769C: A5 start tid=24693 uid=2000 slide=0x2a15200000 pa_base=0xc7800000 spray=3968 spray_b=1024 target_cpu=6 read_cpu=5
+S4A769C: keeper: started pid=24694
+S4A769C: PRECHECK ok buffer=1410 (orig pages ~353)
+S4A769C: PRECHECK raised buffer_size_kb 1410 -> 16387 (restored at cleanup)
+S4A769C: phase0: uhid kmalloc leak (kmalloc enable was 0)
+S4A769C: kmalloc leak attempt 0: n=4096 found=1 ptr=0xffffff8b7494c000 call_site=0xffffffea96180390
+S4A769C: uhid obj=0xffffff8b7494c000 input_buf=0xffffff8b7494c048
+S4A769C: keeper: hold fd=7 rc=1 errno=0
+S4A769C: CHECK PASS uhid_input_buf_kernel_ptr
+S4A769C: cc_s ready
+S4A769C: TIMING cc_s_ready +0ms
+S4A769C: TIMING kb_init +0ms
+S4A769C: shrink: buffer_size_kb=7
+
+S4A769C: CHECK PASS shrink_to_2_pages
+S4A769C: TIMING shrink +12ms
+S4A769C: grow: buffer_size_kb=1020
+
+S4A769C: CHECK PASS grow_kb_set
+S4A769C: TIMING grow +15ms
+S4A769C: spray[B] done: regions=1024 base=0x7040000000
+S4A769C: TIMING sprayB_done +19ms
+S4A769C: spray[A] done: regions=3968 base=0x6e4fe00000
+S4A769C: spray[A] done: regions=3968 base=0x6c5fc00000
+S4A769C: spray[A] done: regions=3968 base=0x6a6fa00000
+S4A769C: spray[A] done: regions=3968 base=0x687f800000
+S4A769C: spray[A] done: regions=3968 base=0x668f600000
+S4A769C: spray[A] done: regions=3968 base=0x649f400000
+S4A769C: spray[A] done: regions=3968 base=0x62af200000
+S4A769C: spray[A] done: regions=3968 base=0x60bf000000
+S4A769C: TIMING sprayA_done +94ms
+S4A769C: TIMING p3_kv +231ms
+S4A769C: TIMING p3_cpubuf +303ms
+S4A769C: kimage_vaddr=0xffffffea95200000 kimage_voffset=0xffffffe9cda00000
+S4A769C: derived slide=0x2a15200000 pa_base=0xc7800000 (args 0x2a15200000/0xc7800000)
+S4A769C: CHECK PASS slide_matches
+S4A769C: CHECK PASS pa_base_matches
+S4A769C: pte_zero=0x1600000ca142fc3
+S4A769C: nr_pages~256 (grow_kb=1020 attempt=0)
+S4A769C: CHECK PASS nr_pages_ge3
+S4A769C: TIMING p3_bpwalk +979ms
+S4A769C: TIMING p3_pg +1224ms
+S4A769C: TIMING p3_sig +1367ms
+S4A769C: ring[0] pg=0xffffff8b8b518000 good=0
+S4A769C: ring[1] pg=0xffffff89d103d000 good=0
+S4A769C: ring[2] pg=0xffffff89d103c000 good=0
+S4A769C: ring[3] pg=0xffffff8bd1ac1000 good=0
+S4A769C: ring[4] pg=0xffffff8bd1ac0000 good=0
+S4A769C: ring[5] pg=0xffffff8bb2b25000 good=1
+S4A769C: ring[6] pg=0xffffff8bb2b24000 good=0
+S4A769C: ring[7] pg=0xffffff8b37c0b000 good=0
+S4A769C: ring[8] pg=0xffffff8b37c0a000 good=0
+S4A769C: ring[9] pg=0xffffff8b390cf000 good=0
+S4A769C: ring[10] pg=0xffffff8b390ce000 good=0
+S4A769C: ring[11] pg=0xffffff8983135000 good=0
+S4A769C: ring[12] pg=0xffffff8983134000 good=0
+S4A769C: ring[13] pg=0xffffff8b0b651000 good=0
+S4A769C: ring[14] pg=0xffffff8b0b650000 good=0
+S4A769C: ring[15] pg=0xffffff888f6a3000 good=0
+S4A769C: VERIFY attempt=0 target_idx=5 (np=256)
+S4A769C: TIMING phase3_done +1367ms
+S4A769C: CHECK PASS target_neighbour_is_our_pte_page
+S4A769C: ev32 ready (32 fields)
+S4A769C: A5: PA_ring=0xbb2b25000 PA_pte=0xbb2b26000 PA_uhid=0xb7494c000 PTE_FLAGS_N=0xe8000000000f43
+S4A769C: A5 payload q0=0xffffffff q17=0xe8000bb2b26f43 q44=0xe8000b7494cf43 q255=0x1600000ca142fc3
+S4A769C: phase5: round32 target=5
+S4A769C: round32: attempt 0 S_m=0xdc000 S_next=0xdd000 hist_len=684
+S4A769C: round32: pre-trigger stats 208/24208 (expect 208/24208)
+S4A769C: round32: post-trigger stats 209/24480 (expect 209/24480)
+S4A769C: CHECK PASS round32_oob_stats
+S4A769C: TIMING round32_done +1499ms
+S4A769C: FOUND self-map region map=1 idx=1822 base=0x6f33a00000 pte0=0xffffffff
+S4A769C: CHECK PASS selfmap_region_found_32
+S4A769C: TIMING scan_found +1503ms
+S4A769C: phase7: verify PTE page via self-map at 0x6f33a11000
+S4A769C: selfmap: PTE[0]=0xffffffff [1]=0x1600000ca142fc3 [15]=0x1600000ca142fc3 [16]=0xffffffff [17]=0xe8000bb2b26f43 [18]=0x1600000ca142fc3 [44]=0xe8000b7494cf43 [256]=0xffffffff [300]=0xe8000b7494cf43 [511]=0x1600000ca142fc3
+S4A769C: CHECK PASS selfmap_full_page_verified
+S4A769C: mapped reads: PTE[300]->uhid+0x48=0xffffffff PTE[44]->uhid+0x48=0xffffffff (expect q0=0xffffffff)
+S4A769C: CHECK PASS selfmap_arbitrary_pa_mapping
+S4A769C: UMH enforce map: PTE[200]=PA_S(0xca19a000)
+S4A769C: UMH enforce pte readback=0xe80000ca19af43
+S4A769C: SELINUX_DEC_TEST word before=0x1010101 enforce=1 -> after=0x1010100 enforce=0
+S4A769C: SELINUX_DEC_TEST restored word=0x1010101 enforce=1
+S4A769C: CHECK PASS selinux_single_dec_permissive
+S4A769C: phase9: self-map repair (512 entries -> PTE_zero, PTE[17] last)
+S4A769C: self-map repair stores done
+S4A769C: phase10: 99163 readback
+S4A769C: readback PTE[0] pte_zero_ok=1
+S4A769C: readback PTE[1] pte_zero_ok=1
+S4A769C: readback PTE[16] pte_zero_ok=1
+S4A769C: readback PTE[17] pte_zero_ok=1
+S4A769C: readback PTE[18] pte_zero_ok=1
+S4A769C: readback PTE[44] pte_zero_ok=1
+S4A769C: readback PTE[256] pte_zero_ok=1
+S4A769C: readback PTE[300] pte_zero_ok=1
+S4A769C: readback PTE[510] pte_zero_ok=1
+S4A769C: CHECK PASS selfmap_repair_verified_99163
+S4A769C: TIMING repair_readback +1635ms
+S4A769C: phase11: TLB flush + verify
+S4A769C: mprotect rc=0/0 errno=95
+S4A769C: post-repair reads: r0=0x0 r1=0x0 r16=0x0 rS=0x0 r44=0x0 r300=0x0
+S4A769C: CHECK PASS post_repair_reads_zero
+S4A769C: cleanup: start
+S4A769C: keeper: released send_rc=1 errno=95
+S4A769C: cleanup: done
+S4A769C: RESULT fail_count=0
+S4A769C: TIMING end +1734ms

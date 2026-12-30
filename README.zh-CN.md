@@ -230,6 +230,11 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   耗时 1.81–8.88 s（中位 ~2.8 s，旧版 127 页 8.4–9.0 s 固定、~90% attempt0）
   （`evidence/ksu_gate_L3_fast_256p_*.log`，`docs/VALIDATION.zh.md` §16）。
 
+- 单次 -1 写开 permissive 窗口（boot `c685c386`）：`SELINUX_DEC_TEST=1` 用 769c 自映射把
+  `selinux_state` 页映射后执行一条 32 位 `ldadd -1`（与 143204 `sock_rmem_free` 的 `atomic_sub(1)`
+  等价）：`0x01010101`→`0x01010100`（仅 enforcing 1→0），`/sys/fs/selinux/enforce` 立即为 0，写回
+  后恢复 1（`evidence/ksu_gate_selinux_single_dec.log`，`docs/VALIDATION.zh.md` §15）。
+
 - 门控补丁 + 内核域 UMH 通道（boot `c685c386`）：门控 KMI 由 osrelease 动态推导（`android17-6.18-kg5`，
   FinaSU kg 5/6 分代）、libksud 加 >1MB 校验、slide 区间/对齐校验；main 早期 fork keeper 经
   SCM_RIGHTS 持有 uhid fd（socket `'q'` 释放，异常死亡时 park 持 fd），`pause_retain` 阻塞信号

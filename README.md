@@ -285,6 +285,12 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   18/18 attempt0 hits in 1.81-8.88 s (median ~2.8 s; old 127-page build: 8.4-9.0 s fixed, ~90%
   attempt0) (`evidence/ksu_gate_L3_fast_256p_*.log`, VALIDATION §16).
 
+- Single -1 write opens the permissive window (boot `c685c386`): `SELINUX_DEC_TEST=1` maps the
+  `selinux_state` page via the 769c self-map and issues one 32-bit `ldadd -1` (equivalent to the
+  143204 `sock_rmem_free` `atomic_sub(1)`): word `0x01010101` -> `0x01010100` (only enforcing 1->0),
+  `/sys/fs/selinux/enforce` reads 0 immediately; writing the original word back restores 1
+  (`evidence/ksu_gate_selinux_single_dec.log`, VALIDATION §15).
+
 - Gate patches + kernel-domain UMH channel (boot `c685c386`): gate KMI is derived from osrelease
   (`android17-6.18-kg5`, FinaSU kg 5/6 split, hardcoded fallback), libksud scan requires >1MB,
   slide is checked against `[0xf8fe00000, 0x2eafa00000)` / 0x200000 alignment. A keeper child is

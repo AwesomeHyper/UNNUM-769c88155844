@@ -493,6 +493,14 @@ bd436f5cdd769b4515c22af381075b778e08fb0134568907e467bddf28252fc7  tools/kread_ba
     25s）→ 轮询 `/proc/modules` → 用已映射 selinux_state 重新置 enforcing=0 → 进入
     `ksu_gate_tests`（此时 kernelsu 已 Live，通道 A 跳过）；已 Live 时只记录 skip
     （`evidence/ksu_gate_L3_umh_channel.log`，34 CHECK PASS，`fail_count=0`，8.4s）。
+- 单次 -1 写验证（`SELINUX_DEC_TEST=1`，`evidence/ksu_gate_selinux_single_dec.log`）：学习 143204
+  `sock_rmem_free` 的 `atomic_sub(skb->truesize=1, &sk->sk_rmem_alloc)` 思路，在 769c 自映射下把
+  `selinux_state` 页映射后用一条 32 位 `ldadd -1`（`__atomic_fetch_sub`，与 atomic_sub 等价）作用于
+  `enforcing` 所在字：`0x01010101`（enforcing=1, initialized=1, policycap[0..1]=1）→ `0x01010100`
+  （仅 byte0 1→0），`/sys/fs/selinux/enforce` 立即读到 0（permissive 窗口）；写回原字后恢复 1；
+  `selinux_single_dec_permissive` PASS，`RESULT fail_count=0`（end 1734ms，256 页 ring，target_idx=5）。
+  结论：开 permissive 窗口只需对 `selinux_state.enforcing` 字做一次 -1（无需 cred/cap 写），随后由内核域
+  UMH helper 完成提权（上条 UMH 通道）。
 - 强制通道验证（live boot，`KSU_GATE_UMH=1 KSU_UMH_FORCE=1`，`evidence/ksu_gate_L3_umh_channel_forced.log`）：
   门控内触发 UMH helper（pid uid=0 `u:r:kernel:s0`，helper 见 module 已 Live 跳过 late-load 并写
   `KSU_HELPER_DONE`），`trigger=0 live_poll=0`，随后经已映射 selinux_state 重新置 enforcing=0
@@ -504,6 +512,7 @@ bd436f5cdd769b4515c22af381075b778e08fb0134568907e467bddf28252fc7  tools/kread_ba
 
 ```
 2aca03c9c7fd4eea7cd39b721873856857eff29c772a69d9456c1756c094271e  evidence/ksu_gate_L3_umh_channel_forced.log
+9ccb61801aaf0623a8fc5662ed21ad9a55fd7f7878311567541c884e0aaaecf5  evidence/ksu_gate_selinux_single_dec.log
 245b9401eb0ff27c232cd846d2a9bcd602546bc5018880ce9607c17e99c8dd78  tools/ksu_gate.inc
 9d7c008f2c906ef33ab1c6253248e43126ff7aa111d9ad946778413d0946a8b3  tools/ksu_umh.inc
 6a2295c71c057cfc40cffa755712cbe0e6ec27502a71f4d07dc994e3aff841ce  tools/fullpage769c.c
