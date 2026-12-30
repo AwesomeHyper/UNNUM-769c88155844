@@ -544,3 +544,31 @@ a8d4f23c9fa8886204cadb6215d2276708e9566e2e21eb39568bb260c283eee8  evidence/ksu_g
 124243d43ef8ed19391708946191e09e58e3317d735a764d03a1a22aa5141dd7  evidence/ksu_gate_L3_fast_256p_default_2569ms.log
 6a2295c71c057cfc40cffa755712cbe0e6ec27502a71f4d07dc994e3aff841ce  tools/fullpage769c.c
 ```
+
+## 17. 最快完整链路 fast769c（2026-12-30，干净 boot `0d250921`）
+
+设计与复核见 `docs/FAST_CHAIN.zh.md`。要点：单合成事件 `ev long[] st; char[] s` 同时作 A1 oracle
+（T=4044）与 P1 写（T=4048）；一条常量表达式 hist（`size*0+CONST`，`size=128`）一次安装、由普通
+写缺页触发；8 线程并行 PTE 喷射 + grow 后 spray_b 64（30/30 命中）；命中区经 page0+0x630 信号
+无缺页扫描（跨 CPU 避陈旧 TLB）；G1 提权后 keys 旁路保持到 `init_module` 完成（`capset` 旁路使
+CapEff=0）；门控首选内核域 UMH helper（真实 init_cred，父进程并行恢复 keys/修复/清理），回退进程内
+patch+`init_module`；使用从 `ksud 2.2.3` 提取的 `android17-6.18-kg5_kernelsu.ko`（2.2.3-b044a462，
+266 符号，不修改模块代码）以匹配 v2.2.3 管理器（解决“需要更新内核”）。
+
+| 运行 | 证据 | 结果 |
+|---|---|---|
+| NOLOAD 验证（4 次） | `evidence/ksu_gate_fast769c_noload_1..4.log` | 利用→扫描→键槽校验→提权→修复→清理全通；#4 总 86.7 ms（pre 14.5 + 清理 71） |
+| 干净 boot 完整链路（进程内门控，旧 33168 模块） | `evidence/ksu_gate_fast769c_full_cleanboot_273ms.log` | `fail_count=0`；pre 14.5 ms；`init_module` 193 ms（模块自身 init）；清理 71 ms；总 273 ms；kernelsu Live、`su -c id` = uid 0 `u:r:ksu:s0`、error_log=0、enforce=1、buffer=1410、dmesg 无异常 |
+| UMH 并行门控（live boot，2.2.3 模块 EEXIST） | `evidence/ksu_gate_fast769c_umh_live_129ms.log` | `fail_count=0`；helper `KSU_HELPER_START`→`KSU_HELPER_DONE rc=-1 errno=17 live=1 ok=1`；总 129 ms |
+
+哈希：
+
+```
+dac04d4012b0ca7ab1fc5e7a6f256aaba5dec2eac5a203c153ce21a72f8c4e53  tools/fast769c.c
+8291f2740c8f4048547db6bba88f50b063f7416eab86102740c1cbf6f3ddc86f  tools/fast769c_helper.c
+195aba31f0135d38b844b1618222afb3e6c3b43a235009bedce207bb393e368b  tools/ksu_syms_link_kg5_223.inc
+742cfcd19aba74aba062d6ba4577550b271a36dd2c0f690635ae83c31b4cbaed  docs/FAST_CHAIN.zh.md
+66b1114ef0364354ed6a3cfa913a7c992eedb42e5fb461d7ceb7ca27dfe060e2  evidence/ksu_gate_fast769c_full_cleanboot_273ms.log
+262df4943d0fc5a4b73d680d3c20c1a1a694fd4effd3bbec8d9b5d07bc556fa0  evidence/ksu_gate_fast769c_umh_live_129ms.log
+e88826b03eb96eb3d80a4f74a7e4d6bbef6781abd01ba04472022329164536a7  evidence/ksu_gate_fast769c_noload_4.log
+```

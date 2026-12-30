@@ -333,6 +333,12 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
 - `tools/stage4a_769c.c`: safe geometry (padding + stats, no OOB payload).
 - `tools/diag_task.c`, `tools/diag_keys.c`, `tools/kpfscan.c`,
   `tools/probe_fault_events.c`, `tools/probe_hist_kfree.c`: diagnostics.
+- `tools/fast769c.c` + `tools/fast769c_helper.c` (+ `tools/ksu_syms_link_kg5_223.inc`):
+  fastest complete chain (single `ev long[] st; char[] s` synth event for oracle + write,
+  one constant-expression hist, 8-thread parallel PTE spray, page-0 signal scan, UMH
+  kernel-domain helper gate in parallel with repair/cleanup; 2.2.3 kg5 module). Clean-boot
+  full chain 273 ms (exploit to uid 0: 14.5 ms; module init 193 ms; cleanup 71 ms); UMH
+  parallel gate live validation 129 ms. See `docs/FAST_CHAIN.zh.md`.
 - `docs/STATIC_CHECK.zh.md`: static check (source, arithmetic, device binary,
   reachability).
 - `docs/DESIGN.zh.md`: full LPE design (geometry, payload, escalation, repair,

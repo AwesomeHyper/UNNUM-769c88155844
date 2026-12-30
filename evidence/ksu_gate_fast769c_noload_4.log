@@ -1,0 +1,48 @@
+F769C +5us: fast769c start tid=27654 uid=2000
+F769C +134us: PRECHECK ok buffer=1410 kmalloc_was=0
+F769C +605us: keeper: started pid=27656
+F769C +1517us: TIMING triggers_ready
+F769C +1879us: leak obj=0xffffff8aabe60000 input_buf=0xffffff8aabe60048
+F769C +1903us: keeper: hold fd=7 rc=1
+F769C +1906us: TIMING leak_done
+F769C +2133us: TIMING hist_added
+F769C +2135us: PTE_zero=0x1600000ca142fc3 sig=0xca142fc3
+F769C +4530us: TIMING shrink
+F769C +12110us: TIMING spray_parallel
+F769C +12359us: TIMING grow_sprayb
+F769C +12510us: oracle HIT probe=0 attempt=0
+F769C +12594us: CHECK PASS oracle_hit
+F769C +12643us: TIMING oracle_hit
+F769C +12769us: TIMING rotate
+F769C +12869us: CHECK PASS write_round_exact
+F769C +12892us: TIMING write_round
+F769C +14075us: scan HIT map=2 idx=486 base=0x7b3e600000 w=0x1010101
+F769C +14089us: CHECK PASS region_found
+F769C +14091us: TIMING scan
+F769C +14092us: keys c0=0xffffffe3de627b6c c1=0xffffffe3de64e554 c2=0xffffffe3de4b4964 c3=0xffffffe3de64d94c s0=0xffffffe3de71c5e4 s1=0xffffffe3ded34150 s2=0xffffffe3dea993b0 slide=0x235e400000 ew=0x1010101
+F769C +14095us: CHECK PASS slots_valid
+F769C +14096us: TIMING validate
+F769C +14110us: escalate capset rc=0 setresuid rc=0 uid=0 euid=0
+F769C +14113us: CHECK PASS uid_is_0
+F769C +14114us: TIMING escalate
+F769C +14116us: NOLOAD: skip gate (validation run, kernelsu not loaded)
+F769C +14118us: TIMING gate_done
+F769C +14120us: CHECK PASS static_call_keys_restored
+F769C +14121us: TIMING keys_restored
+F769C +14271us: repair verify mprotect=0/0 reads=0x0/0x0/0x0/0x0
+F769C +14417us: CHECK PASS repair_verified
+F769C +14456us: TIMING repair
+F769C +85518us: TIMING cleanup_done
+F769C +86064us: enforce restore write=1 readback=[1] rc=1
+F769C +86073us: CHECK PASS enforcing_restored_1
+F769C +86103us: final buffer_size_kb=1410
+ (orig 1410)
+F769C +86118us: final trigger=[# Available triggers:
+# traceon traceoff stacktrace enable_event disable_event enable_hist disable_hist hist
+]
+F769C +86131us: final synthetic_events=[rss_stat_throttled	unsigned int mm_id; unsigned int curr; int member; long size
+suspend_resume_minimal	bool start
+]
+F769C +86632us: keeper: release send_rc=1
+F769C +86698us: RESULT fail_count=0
+F769C +86700us: TIMING end

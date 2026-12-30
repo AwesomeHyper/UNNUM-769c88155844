@@ -14,7 +14,7 @@ DEVICE_DIR ?= /data/local/tmp
 ADB        ?= adb
 
 TOOLS := probe769c calib769c2 stage4a_769c lpe769c b3_769c fullpage769c b3_victim b3_child oracle_rot diag_task diag_keys kpfscan \
-         probe_fault_events probe_hist_kfree
+         probe_fault_events probe_hist_kfree fast769c fast769c_helper
 BINS  := $(addprefix $(OUTDIR)/,$(TOOLS))
 
 .PHONY: all push clean help
@@ -31,6 +31,8 @@ $(OUTDIR)/%: tools/%.c | $(OUTDIR)
 $(OUTDIR)/fullpage769c: tools/ksu_gate.inc tools/ksu_umh.inc tools/kread_batch.inc tools/ksu_syms_link.inc
 $(OUTDIR)/b3_769c: tools/ksu_gate.inc tools/ksu_syms_link.inc
 $(OUTDIR)/lpe769c: tools/ksu_gate.inc tools/ksu_syms_link.inc
+$(OUTDIR)/fast769c: tools/ksu_syms_link_kg5_223.inc
+$(OUTDIR)/fast769c_helper: tools/ksu_syms_link_kg5_223.inc
 
 push: all
 	@for t in $(TOOLS); do \
