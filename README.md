@@ -279,6 +279,12 @@ Root is used only to prepare/verify tracefs state and truncate `error_log`.
   successes (`evidence/ksu_gate_L3_fast5b_1/2/3.log`, `docs/VALIDATION.zh.md` §13). Deterministic 100%
   hit is bounded by SHUFFLE_PAGE_ALLOCATOR / RCU_TABLE_FREE (PTE pages 0/15 physically adjacent).
 
+- 769c speed optimization (boot `c685c386`): chunked bpage walk with early stop (CH=16, sig-check
+  each chunk and stop at the first good page; ~25 pages walked on average), 1-slot-per-page
+  signature with a candidate confirm batch, and a 256-page ring (`grow_kb=1020` default, MAXP=256);
+  18/18 attempt0 hits in 1.81-8.88 s (median ~2.8 s; old 127-page build: 8.4-9.0 s fixed, ~90%
+  attempt0) (`evidence/ksu_gate_L3_fast_256p_*.log`, VALIDATION §16).
+
 - Gate patches + kernel-domain UMH channel (boot `c685c386`): gate KMI is derived from osrelease
   (`android17-6.18-kg5`, FinaSU kg 5/6 split, hardcoded fallback), libksud scan requires >1MB,
   slide is checked against `[0xf8fe00000, 0x2eafa00000)` / 0x200000 alignment. A keeper child is

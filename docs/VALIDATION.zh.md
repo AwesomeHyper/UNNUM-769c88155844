@@ -504,3 +504,26 @@ ae9a58c54833fe06b8877ba3e909740a1468ea769479a52037100c4e9f4e9244  evidence/ksu_g
 979d762d3ae193574b1771d58a42c48b21ba322965912c155b58bc56d1cb92e1  evidence/ksu_gate_umh_trigger_test.log
 6ec50304779146911b31d196511c83bded37ba1943baec71c4a3f6dc71ca7a07  evidence/ksu_gate_umh_helper_ksu.log
 ```
+
+## 16. 769c 速度优化：分块走链提前停止 + 1 槽签名 + 256 页 ring（2026-12-30，boot `c685c386`，kernelsu 已 Live）
+
+- 分块走链提前停止（`tools/fullpage769c.c` phase 3）：bpage 链按 CH=16 页分块，每块走完立即
+  pg 批读（`kb_read_u64s` 16 请求）+ 签名；块内出现好页即停止（取块内最高好页下标），不再走完
+  整个 ring。好页在 ring 中均匀分布（每页 ~4%），平均只走 ~25 页（2 块）。
+- 签名改 1 槽/页（16 页/批）：读 nb=pg+4096 的低 4 字节，要求 `olen==4` 且等于 pte_zero 低 4 字节
+  （pte_zero 第 5 字节为 0x00 → 串长 4）；仅对候选再发 1 批读 nb+7 顶字节（==0x01）确认
+  （假阳性 ~2^-40）。
+- 256 页 ring（`grow_kb=1020`，`nr_pages=(1020*1024+4079)/4080=256`，MAXP=256，默认 grow_kb=1020）：
+  单次命中率 18/18 attempt0（16 次显式 `1020` + 2 次默认参数），耗时 1.81–8.88 s（中位 ~2.8 s；
+  命中页越靠后越慢，target_idx 126 时 8.88 s）。旧版 127 页 8.4–9.0 s 固定、attempt0 ~90%。
+- 计时示例（`evidence/ksu_gate_L3_fast_256p_default_2569ms.log`，target_idx=4，end 2569ms）：
+  sprayA 64ms、kv 184ms、cpubuf 252ms、块 0 走链+pg+sig 至 1944ms、round32 272ms、scan 12ms、
+  gate 95ms、repair 141ms、cleanup ~100ms。
+- 证据哈希：
+
+```
+c0cf9014a912ef058c0ab52ba0e8e434c0e42a4edd42e5fd4c57a7381d5a3599  evidence/ksu_gate_L3_fast_256p_1924ms.log
+a8d4f23c9fa8886204cadb6215d2276708e9566e2e21eb39568bb260c283eee8  evidence/ksu_gate_L3_fast_256p_8877ms.log
+124243d43ef8ed19391708946191e09e58e3317d735a764d03a1a22aa5141dd7  evidence/ksu_gate_L3_fast_256p_default_2569ms.log
+6a2295c71c057cfc40cffa755712cbe0e6ec27502a71f4d07dc994e3aff841ce  tools/fullpage769c.c
+```

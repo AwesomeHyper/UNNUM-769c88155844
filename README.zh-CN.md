@@ -225,6 +225,11 @@ root 仅用于准备/核对 tracefs 状态与截断 `error_log`。
   `docs/VALIDATION.zh.md` §13）。确定性命中受 SHUFFLE_PAGE_ALLOCATOR/RCU_TABLE_FREE 限制未达成 100%
   （PTE 页 0/15 物理相邻）。
 
+- 769c 速度优化（boot `c685c386`）：分块走链提前停止（CH=16，块内签名命中即停，平均只走 ~25 页）、
+  签名改 1 槽/页 + 候选确认、ring 增至 256 页（`grow_kb=1020` 默认，MAXP=256）；18/18 attempt0 命中，
+  耗时 1.81–8.88 s（中位 ~2.8 s，旧版 127 页 8.4–9.0 s 固定、~90% attempt0）
+  （`evidence/ksu_gate_L3_fast_256p_*.log`，`docs/VALIDATION.zh.md` §16）。
+
 - 门控补丁 + 内核域 UMH 通道（boot `c685c386`）：门控 KMI 由 osrelease 动态推导（`android17-6.18-kg5`，
   FinaSU kg 5/6 分代）、libksud 加 >1MB 校验、slide 区间/对齐校验；main 早期 fork keeper 经
   SCM_RIGHTS 持有 uhid fd（socket `'q'` 释放，异常死亡时 park 持 fd），`pause_retain` 阻塞信号
