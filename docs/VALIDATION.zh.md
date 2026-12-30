@@ -493,12 +493,20 @@ bd436f5cdd769b4515c22af381075b778e08fb0134568907e467bddf28252fc7  tools/kread_ba
     25s）→ 轮询 `/proc/modules` → 用已映射 selinux_state 重新置 enforcing=0 → 进入
     `ksu_gate_tests`（此时 kernelsu 已 Live，通道 A 跳过）；已 Live 时只记录 skip
     （`evidence/ksu_gate_L3_umh_channel.log`，34 CHECK PASS，`fail_count=0`，8.4s）。
+- 强制通道验证（live boot，`KSU_GATE_UMH=1 KSU_UMH_FORCE=1`，`evidence/ksu_gate_L3_umh_channel_forced.log`）：
+  门控内触发 UMH helper（pid uid=0 `u:r:kernel:s0`，helper 见 module 已 Live 跳过 late-load 并写
+  `KSU_HELPER_DONE`），`trigger=0 live_poll=0`，随后经已映射 selinux_state 重新置 enforcing=0
+  （readback=0），`ksu_gate_tests` 35 项 CHECK PASS，`RESULT fail_count=0`，end 5076ms（256 页 ring，
+  target_idx=39）。干净 boot（kernelsu 未加载）下由该通道真正执行 libksud late-load 仍需重启后复测
+  （按用户要求未擅自重启；同一 helper 的 libksud late-load 于 2026-12-20 在本机 143204 链已成功加载
+  kernelsu）。
 - 证据哈希：
 
 ```
-f1ad9b477f66efb4a1e36e80c193fc861e0bc83613ac4dedd0d03ec5d69bd646  tools/ksu_gate.inc
+2aca03c9c7fd4eea7cd39b721873856857eff29c772a69d9456c1756c094271e  evidence/ksu_gate_L3_umh_channel_forced.log
+245b9401eb0ff27c232cd846d2a9bcd602546bc5018880ce9607c17e99c8dd78  tools/ksu_gate.inc
 9d7c008f2c906ef33ab1c6253248e43126ff7aa111d9ad946778413d0946a8b3  tools/ksu_umh.inc
-9d5ec3d615770626a7aeb1d19cb90706e258a01cd25d1517673f86455d19d0bc  tools/fullpage769c.c
+6a2295c71c057cfc40cffa755712cbe0e6ec27502a71f4d07dc994e3aff841ce  tools/fullpage769c.c
 69a98be283cd9e6323a4f63cd0f9ff098f4fa51e92c57e5cc8fdecefaa0962a8  tools/umh_test_helper.c
 ae9a58c54833fe06b8877ba3e909740a1468ea769479a52037100c4e9f4e9244  evidence/ksu_gate_L3_umh_channel.log
 979d762d3ae193574b1771d58a42c48b21ba322965912c155b58bc56d1cb92e1  evidence/ksu_gate_umh_trigger_test.log

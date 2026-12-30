@@ -961,7 +961,9 @@ static int ksu_gate_selfmap_run(volatile uint64_t *pte, uint8_t *region,
     if (getenv("KSU_GATE_UMH") && kg_umh_obj) {
         char ml[256] = {0};
         int st = kg_module_state("kernelsu", ml, sizeof(ml));
-        if (st != 1) {
+        int umh_force = (getenv("KSU_UMH_FORCE") != NULL);
+        if (st != 1 || umh_force) {
+            if (st == 1) logmsg("KSUGATE UMH channel: forced on live boot (KSU_UMH_FORCE) for code-path validation");
             const char *uh = getenv("KSU_UMH_HELPER");
             const char *um = getenv("KSU_UMH_MARKER");
             if (!uh || !*uh) uh = "/data/local/tmp/umh_ksu_helper";
